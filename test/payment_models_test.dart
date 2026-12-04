@@ -178,6 +178,22 @@ void main() {
       expect(q.isExpiredAt(DateTime.utc(2026, 10, 30, 9, 59)), isFalse);
       expect(q.isExpiredAt(DateTime.utc(2026, 10, 30, 10)), isTrue);
     });
+
+    test('a local cart quote has no id and never expires', () {
+      const cart = PaymentQuote(
+        revision: 1,
+        lines: [QuoteLine(label: 'Latte', amount: Money.idr(28000))],
+        total: Money.idr(28000),
+      );
+      expect(cart.id, isNull);
+      expect(cart.isExpiredAt(DateTime.utc(9999, 12, 31)), isFalse);
+      const more = PaymentQuote(
+        revision: 2,
+        lines: [QuoteLine(label: 'Latte', amount: Money.idr(30000))],
+        total: Money.idr(30000),
+      );
+      expect(cart.termsDifferFrom(more), isTrue);
+    });
   });
 
   group('Status parsing', () {

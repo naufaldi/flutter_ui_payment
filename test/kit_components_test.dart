@@ -371,6 +371,96 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('app bar placement and split follow their own breakpoints', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      AdaptiveNavLayout? seen;
+      Widget placed(AdaptiveNavAppBarPlacement placement) => app(
+        AdaptiveNavShell(
+          title: const Text('Kasir'),
+          sections: sections,
+          selectedId: 'a',
+          onSelected: (_) {},
+          appBarPlacement: placement,
+          splitBreakpoint: 720,
+          body: Builder(
+            builder: (context) {
+              seen = AdaptiveNavShell.layoutOf(context);
+              return const Text('Body');
+            },
+          ),
+        ),
+      );
+
+      // Landscape tablet with a 24 dp status bar and a 48 dp end inset: the
+      // sidebar runs full height and takes the top inset once; the app bar
+      // in the content column takes it once, and the body is below both.
+      tester.view.padding = const FakeViewPadding(top: 24, right: 48);
+      tester.view.physicalSize = const Size(1280, 800);
+      await tester.pumpWidget(placed(AdaptiveNavAppBarPlacement.content));
+      final list = find.descendant(
+        of: find.byType(NavSidebar),
+        matching: find.byType(ListView),
+      );
+      expect(tester.getRect(list).top, 24);
+      expect(tester.getRect(list).width, 280);
+      expect(tester.getRect(find.byType(AppBar)).left, 281);
+      expect(tester.getRect(find.byType(AppBar)).height, 80);
+      expect(tester.getRect(find.text('Body')).top, 80);
+      expect(seen, const AdaptiveNavLayout(sidebar: true, split: true));
+
+      await tester.pumpWidget(placed(AdaptiveNavAppBarPlacement.none));
+      expect(find.byType(AppBar), findsNothing);
+      expect(find.text('Kasir'), findsNothing);
+      expect(tester.getRect(list).top, 24);
+      tester.view.resetPadding();
+
+      // Upright tablet: drawer and full app bar with its menu, but split.
+      tester.view.physicalSize = const Size(800, 1280);
+      await tester.pumpWidget(placed(AdaptiveNavAppBarPlacement.none));
+      expect(find.byTooltip('Open navigation'), findsOneWidget);
+      expect(tester.getRect(find.byType(AppBar)).width, 800);
+      expect(seen, const AdaptiveNavLayout(sidebar: false, split: true));
+
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pumpWidget(placed(AdaptiveNavAppBarPlacement.content));
+      expect(seen, const AdaptiveNavLayout(sidebar: false, split: false));
+    });
+
+    testWidgets('by default the split follows the sidebar breakpoint', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 1280);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      AdaptiveNavLayout? seen;
+      await tester.pumpWidget(
+        app(
+          AdaptiveNavShell(
+            title: const Text('Shell'),
+            sections: sections,
+            selectedId: 'a',
+            onSelected: (_) {},
+            body: Builder(
+              builder: (context) {
+                seen = AdaptiveNavShell.layoutOf(context);
+                return const Text('Body');
+              },
+            ),
+          ),
+        ),
+      );
+      expect(seen, const AdaptiveNavLayout(sidebar: false, split: false));
+      tester.view.physicalSize = const Size(1280, 800);
+      await tester.pump();
+      expect(seen, const AdaptiveNavLayout(sidebar: true, split: true));
+      // The default app bar still spans the window above the sidebar.
+      expect(tester.getRect(find.byType(AppBar)).width, 1280);
+      expect(tester.getRect(find.byType(NavSidebar)).top, 56);
+    });
+
     testWidgets('count badge text is at least the 12 px tag size', (
       tester,
     ) async {
@@ -1238,6 +1328,53 @@ void main() {
     final column = tester.getSize(find.byType(Column).first).width;
     expect(button, lessThan(column));
     expect(button, greaterThanOrEqualTo(112));
+  });
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('stacked state message centres icon above text at $scale', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        host(
+          Center(
+            child: StateMessage(
+              icon: Icons.receipt_long_outlined,
+              title: 'Order is empty',
+              message: 'Tap a menu item to add it to this order.',
+              layout: StateMessageLayout.stacked,
+              actionLabel: 'Browse menu',
+              onAction: () {},
+            ),
+          ),
+          scale,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final icon = tester.getRect(find.byIcon(Icons.receipt_long_outlined));
+      final title = tester.getRect(find.text('Order is empty'));
+      final button = tester.getRect(find.byType(PaymentButton));
+      expect(icon.bottom, lessThanOrEqualTo(title.top));
+      expect(icon.center.dx, moreOrLessEquals(160, epsilon: 0.5));
+      expect(button.center.dx, moreOrLessEquals(160, epsilon: 0.5));
+      final message = tester.widget<Text>(
+        find.text('Tap a menu item to add it to this order.'),
+      );
+      expect(message.textAlign, TextAlign.center);
+    });
+  }
+  testWidgets('a const step indicator still checks its range when built', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(const PaymentStepIndicator(steps: ['Order', 'Pay'], current: 1), 1),
+    );
+    expect(find.text('2/2 · Pay'), findsOneWidget);
+    await tester.pumpWidget(
+      host(const PaymentStepIndicator(steps: ['Order'], current: 1), 1),
+    );
+    expect(tester.takeException(), isAssertionError);
   });
   testWidgets('privacy mask lock keeps its padding in a short strip', (
     tester,

@@ -35,6 +35,7 @@ part 'gallery_selection.dart';
 part 'gallery_host_checkout.dart';
 part 'gallery_host_recovery.dart';
 part 'gallery_host_journey.dart';
+part 'gallery_shell_layout.dart';
 
 void _galleryFeedback(BuildContext context, String en, String id) {
   showPaymentToast(context, message: _t(context, en, id));
@@ -298,7 +299,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
         _KitSpecimen('state_message'),
         _KitSpecimen('chart_module'),
       ],
-      'navigation' => const [_NavigationDemo()],
+      'navigation' => const [_NavigationDemo(), _ShellLayoutDemo()],
       'sheets' => const [_SheetsDemo()],
       'media' => const [_VideoDemo()],
       'promo' => const [_PromoDemo()],

@@ -65,6 +65,21 @@ Loading failed. Use `tone: StatusTone.danger`: the message is then announced to 
 
 The action is a secondary button that hugs its label, inside the text column. It is never stretched across a module. The message uses the body size for the current text scale, like a banner's.
 
+### Stacked
+
+A panel that holds nothing else, such as an empty order beside a menu on a tablet, can centre the message instead. `StateMessageLayout.stacked` puts a 32 dp icon above centred text and centres the action. Centre the message in the panel yourself; inline stays the default for lists.
+
+```dart
+Center(
+  child: StateMessage(
+    icon: Icons.receipt_long_outlined,
+    title: 'Order is empty',
+    message: 'Tap a menu item to add it.',
+    layout: StateMessageLayout.stacked,
+  ),
+);
+```
+
 ### PaymentEmptyMessage
 
 A required title explains missing module content; message adds context and actionLabel/onAction provide recovery. DataTable and detail modules use it for empty results. Do not replace it with an unlabelled icon.
@@ -105,7 +120,7 @@ Distinguish no items, no matches and failed loading. The recovery action should 
 
 ## API
 
-<Props names={["StateMessage", "PaymentEmptyMessage"]} />
+<Props names={["StateMessage", "StateMessageLayout", "PaymentEmptyMessage"]} />
 
 ## See also
 

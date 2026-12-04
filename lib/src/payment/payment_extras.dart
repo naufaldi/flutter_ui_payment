@@ -392,12 +392,15 @@ class MerchantHeader extends StatelessWidget {
 /// Where the customer is in a multi-step flow.
 ///
 /// The bars are a visual aid; screen readers hear "Step 2 of 4: Checkout".
+///
+/// The constructor is const, so a fixed step list can be const too; the
+/// upper bound of [current] is checked when the indicator builds.
 class PaymentStepIndicator extends StatelessWidget {
   const PaymentStepIndicator({
     super.key,
     required this.steps,
     required this.current,
-  }) : assert(current >= 0 && current < steps.length);
+  }) : assert(current >= 0);
 
   final List<String> steps;
 
@@ -406,6 +409,9 @@ class PaymentStepIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A list's length is not a constant, so this check cannot sit in the
+    // const constructor's initializer list (#406).
+    assert(current < steps.length, 'current must index into steps');
     final theme = PaymentTheme.of(context);
     final l10n = PaymentLocalizations.of(context);
     final type = PaymentType.of(context);

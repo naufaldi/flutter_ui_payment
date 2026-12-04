@@ -10927,7 +10927,7 @@
   "StateMessage": {
     "kind": "class",
     "file": "lib/src/interaction/interaction.dart",
-    "doc": "Empty, error and \"nothing matches\" states: what happened, one line on\nwhy, and at most one way forward. Compact and left-aligned, so it reads\nas part of the list it replaces rather than as an illustration.\nPadded by `group` (16) above and below.",
+    "doc": "Empty, error and \"nothing matches\" states: what happened, one line on\nwhy, and at most one way forward. Compact and left-aligned, so it reads\nas part of the list it replaces rather than as an illustration.\nPadded by `group` (16) above and below.\n\n`StateMessageLayout.stacked` centres a larger icon above the text, for a\npanel that holds nothing else, such as an empty order on a tablet.",
     "extends": "StatelessWidget",
     "constructors": [
       {
@@ -10999,6 +10999,17 @@
             "isSuper": false,
             "fieldName": "onAction",
             "doc": ""
+          },
+          {
+            "name": "layout",
+            "type": "StateMessageLayout",
+            "required": false,
+            "default": "StateMessageLayout.inline",
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "layout",
+            "doc": "Inline (the default) reads as part of a list; stacked fills a panel."
           }
         ],
         "doc": ""
@@ -11007,6 +11018,13 @@
     "getters": [],
     "statics": [],
     "members": [
+      {
+        "name": "layout",
+        "kind": "field",
+        "static": false,
+        "type": "StateMessageLayout",
+        "doc": "Inline (the default) reads as part of a list; stacked fills a panel."
+      },
       {
         "name": "icon",
         "kind": "field",
@@ -11044,6 +11062,21 @@
       }
     ],
     "copyWith": null
+  },
+  "StateMessageLayout": {
+    "kind": "enum",
+    "file": "lib/src/interaction/interaction.dart",
+    "doc": "How a `StateMessage` arranges its icon and text.",
+    "values": [
+      {
+        "name": "inline",
+        "doc": "Icon beside start-aligned text, as part of the list it replaces."
+      },
+      {
+        "name": "stacked",
+        "doc": "A larger icon centred above centred text, for an otherwise empty panel."
+      }
+    ]
   },
   "VideoPhase": {
     "kind": "enum",
@@ -11744,7 +11777,7 @@
   "AdaptiveNavShell": {
     "kind": "class",
     "file": "lib/src/navigation/navigation.dart",
-    "doc": "App shell that shows `NavSidebar` permanently when the window is at\nleast `breakpoint` wide, and in a modal drawer behind a menu button when\nit is narrower.\n\nThe drawer closes with the scrim, Back or Escape, and focus returns to\nthe menu button afterwards. While closed, its items are not in the tree,\nso Tab never lands on something off-screen.",
+    "doc": "App shell that shows `NavSidebar` permanently when the window is at\nleast `breakpoint` wide, and in a modal drawer behind a menu button when\nit is narrower.\n\nThe drawer closes with the scrim, Back or Escape, and focus returns to\nthe menu button afterwards. While closed, its items are not in the tree,\nso Tab never lands on something off-screen.\n\nWith the sidebar showing, `appBarPlacement` can move the app bar into the\ncontent column, so the sidebar runs full height, or drop it. Below the\n`breakpoint` the app bar always stays, because it holds the menu button.\n\n`splitBreakpoint` sets, separately from `breakpoint`, the window width at\nwhich the body should place panes side by side. The shell lays nothing\nout with it; the body reads it, with the sidebar state, from\n`AdaptiveNavShell.layoutOf`.",
     "extends": "StatefulWidget",
     "constructors": [
       {
@@ -11860,14 +11893,46 @@
             "isSuper": false,
             "fieldName": "sidebarWidth",
             "doc": ""
+          },
+          {
+            "name": "appBarPlacement",
+            "type": "AdaptiveNavAppBarPlacement",
+            "required": false,
+            "default": "AdaptiveNavAppBarPlacement.full",
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "appBarPlacement",
+            "doc": "Where the app bar goes while the sidebar shows. Defaults to across the\nwhole window, above the sidebar."
+          },
+          {
+            "name": "splitBreakpoint",
+            "type": "double?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "splitBreakpoint",
+            "doc": "Window width at which `AdaptiveNavLayout.split` turns true. Defaults to\n`breakpoint`. A smaller value lets an upright tablet keep the drawer and\nstill show two panes."
           }
         ],
         "doc": ""
       }
     ],
     "getters": [],
-    "statics": [],
+    "statics": [
+      "layoutOf"
+    ],
     "members": [
+      {
+        "name": "layoutOf",
+        "kind": "static",
+        "static": true,
+        "type": "AdaptiveNavLayout?",
+        "signature": "static AdaptiveNavLayout? layoutOf(BuildContext context)",
+        "doc": "The layout of the nearest `AdaptiveNavShell`, or null outside one."
+      },
       {
         "name": "title",
         "kind": "field",
@@ -11937,6 +12002,101 @@
         "static": false,
         "type": "double",
         "doc": ""
+      },
+      {
+        "name": "appBarPlacement",
+        "kind": "field",
+        "static": false,
+        "type": "AdaptiveNavAppBarPlacement",
+        "doc": "Where the app bar goes while the sidebar shows. Defaults to across the\nwhole window, above the sidebar."
+      },
+      {
+        "name": "splitBreakpoint",
+        "kind": "field",
+        "static": false,
+        "type": "double?",
+        "doc": "Window width at which `AdaptiveNavLayout.split` turns true. Defaults to\n`breakpoint`. A smaller value lets an upright tablet keep the drawer and\nstill show two panes."
+      }
+    ],
+    "copyWith": null
+  },
+  "AdaptiveNavAppBarPlacement": {
+    "kind": "enum",
+    "file": "lib/src/navigation/navigation.dart",
+    "doc": "Where `AdaptiveNavShell` puts its app bar while the sidebar shows.",
+    "values": [
+      {
+        "name": "full",
+        "doc": "Across the whole window, above the sidebar."
+      },
+      {
+        "name": "content",
+        "doc": "At the top of the content column, beside a full-height sidebar."
+      },
+      {
+        "name": "none",
+        "doc": "No app bar; the body owns its top edge, including the status bar inset\nand the status bar icon style (an `AnnotatedRegion<SystemUiOverlayStyle>`\nin the body sets it, as an app bar would)."
+      }
+    ]
+  },
+  "AdaptiveNavLayout": {
+    "kind": "class",
+    "file": "lib/src/navigation/navigation.dart",
+    "doc": "What `AdaptiveNavShell` is showing at the current window width.",
+    "extends": null,
+    "constructors": [
+      {
+        "name": "AdaptiveNavLayout",
+        "factory": false,
+        "params": [
+          {
+            "name": "sidebar",
+            "type": "bool",
+            "required": true,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "sidebar",
+            "doc": "The permanent sidebar shows; below the breakpoint it is a drawer."
+          },
+          {
+            "name": "split",
+            "type": "bool",
+            "required": true,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "split",
+            "doc": "The window is at least `AdaptiveNavShell.splitBreakpoint` wide, so the\nbody has room for panes side by side."
+          }
+        ],
+        "doc": ""
+      }
+    ],
+    "getters": [
+      {
+        "name": "hashCode",
+        "type": "int",
+        "doc": ""
+      }
+    ],
+    "statics": [],
+    "members": [
+      {
+        "name": "sidebar",
+        "kind": "field",
+        "static": false,
+        "type": "bool",
+        "doc": "The permanent sidebar shows; below the breakpoint it is a drawer."
+      },
+      {
+        "name": "split",
+        "kind": "field",
+        "static": false,
+        "type": "bool",
+        "doc": "The window is at least `AdaptiveNavShell.splitBreakpoint` wide, so the\nbody has room for panes side by side."
       }
     ],
     "copyWith": null
@@ -13504,7 +13664,7 @@
   "PaymentStepIndicator": {
     "kind": "class",
     "file": "lib/src/payment/payment_extras.dart",
-    "doc": "Where the customer is in a multi-step flow.\n\nThe bars are a visual aid; screen readers hear \"Step 2 of 4: Checkout\".",
+    "doc": "Where the customer is in a multi-step flow.\n\nThe bars are a visual aid; screen readers hear \"Step 2 of 4: Checkout\".\n\nThe constructor is const, so a fixed step list can be const too; the\nupper bound of `current` is checked when the indicator builds.",
     "extends": "StatelessWidget",
     "constructors": [
       {
@@ -13990,7 +14150,7 @@
   "PaymentQuote": {
     "kind": "class",
     "file": "lib/src/payment/payment_models.dart",
-    "doc": "A priced snapshot from the host. The UI renders `total` as given and never\nrecomputes it; consistency is the host's responsibility.",
+    "doc": "A priced snapshot from the host. The UI renders `total` as given and never\nrecomputes it; consistency is the host's responsibility.\n\nA server quote carries an `id` and an `expiresAt`. A local cart, such as a\ncash sale at a counter, has neither: leave them out rather than inventing\nan id or a far-future expiry.",
     "extends": null,
     "constructors": [
       {
@@ -13999,14 +14159,14 @@
         "params": [
           {
             "name": "id",
-            "type": "String",
-            "required": true,
+            "type": "String?",
+            "required": false,
             "default": null,
             "named": true,
             "viaThis": true,
             "isSuper": false,
             "fieldName": "id",
-            "doc": ""
+            "doc": "The host's quote id, or null for a local cart that has none."
           },
           {
             "name": "revision",
@@ -14043,14 +14203,14 @@
           },
           {
             "name": "expiresAt",
-            "type": "DateTime",
-            "required": true,
+            "type": "DateTime?",
+            "required": false,
             "default": null,
             "named": true,
             "viaThis": true,
             "isSuper": false,
             "fieldName": "expiresAt",
-            "doc": ""
+            "doc": "When the quoted terms stop being valid, or null when they never expire."
           },
           {
             "name": "methodId",
@@ -14085,8 +14245,8 @@
         "name": "id",
         "kind": "field",
         "static": false,
-        "type": "String",
-        "doc": ""
+        "type": "String?",
+        "doc": "The host's quote id, or null for a local cart that has none."
       },
       {
         "name": "revision",
@@ -14113,8 +14273,8 @@
         "name": "expiresAt",
         "kind": "field",
         "static": false,
-        "type": "DateTime",
-        "doc": ""
+        "type": "DateTime?",
+        "doc": "When the quoted terms stop being valid, or null when they never expire."
       },
       {
         "name": "methodId",
@@ -14143,7 +14303,7 @@
         "static": false,
         "type": "bool",
         "signature": "bool isExpiredAt(DateTime now)",
-        "doc": ""
+        "doc": "Always false for a quote without `expiresAt`."
       },
       {
         "name": "termsDifferFrom",

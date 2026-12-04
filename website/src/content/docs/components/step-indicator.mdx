@@ -20,6 +20,14 @@ Show the host-defined checkout sequence and its current step. Use Task list for 
 PaymentStepIndicator(steps: steps, current: _step);
 ```
 
+A fixed step list can be `const`:
+
+```dart
+const PaymentStepIndicator(steps: ['Order', 'Pay'], current: 1);
+```
+
+`current` must index into `steps`; a debug build asserts it when the indicator builds.
+
 ## Variants
 
 Variants: current step in a host-defined sequence.

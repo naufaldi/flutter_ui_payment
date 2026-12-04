@@ -211,7 +211,7 @@ KYC is optional and composes the same way: `VerificationIntro`, `IdentityForm`, 
 | Foundation | `PaymentTheme`, `PaymentType`, `PaymentLocalizations` (+ `KitStrings`), `PaymentMotion`, `Money`, `MoneyFormat`, `AmountText`, `InfoRow`, `MiddleEllipsisText`, `PaymentButton`, `PaymentBadge`, `PaymentBanner`, `PaymentSection`, `PrivacyMask`, `CountdownText`, `HostError` |
 | Controls | `PaymentCheckbox`, `PaymentRadio`, `PaymentSwitch`, `PaymentTabs`, `PaymentTooltip`, `PaymentSpinner`, `PaymentDivider` |
 | Interaction | `PaymentListItem`, `PaymentList`, `PaymentMenu`, `PaymentMenuItem`, `showPaymentConfirmDialog`, `showPaymentToast`, `PaymentAccordion`, `PaymentAccordionItem`, `LoadingSkeleton`, `StateMessage` |
-| Navigation | `AdaptiveNavShell`, `NavSidebar`, `PaymentNavItem`, `PaymentNavSection` |
+| Navigation | `AdaptiveNavShell`, `AdaptiveNavAppBarPlacement`, `AdaptiveNavLayout`, `NavSidebar`, `PaymentNavItem`, `PaymentNavSection` |
 | Sheets | `PaymentSheet`, `PaymentSheetHeader`, `showPaymentSheet`, `showPaymentSideSheet` |
 | Media | `PaymentVideoPlayer`, `PaymentVideoController`, `VideoPlaybackValue` |
 | Promotions | `PromoCard`, `PromoSlot`, `PromoContent` |

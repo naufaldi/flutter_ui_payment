@@ -2084,6 +2084,9 @@ class LoadingSkeleton extends StatelessWidget {
 /// why, and at most one way forward. Compact and left-aligned, so it reads
 /// as part of the list it replaces rather than as an illustration.
 /// Padded by `group` (16) above and below.
+///
+/// [StateMessageLayout.stacked] centres a larger icon above the text, for a
+/// panel that holds nothing else, such as an empty order on a tablet.
 class StateMessage extends StatelessWidget {
   const StateMessage({
     super.key,
@@ -2093,7 +2096,11 @@ class StateMessage extends StatelessWidget {
     this.tone = StatusTone.neutral,
     this.actionLabel,
     this.onAction,
+    this.layout = StateMessageLayout.inline,
   });
+
+  /// Inline (the default) reads as part of a list; stacked fills a panel.
+  final StateMessageLayout layout;
 
   final IconData icon;
   final String title;
@@ -2109,6 +2116,54 @@ class StateMessage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = PaymentTheme.of(context);
     final type = PaymentType.of(context);
+    final stacked = layout == StateMessageLayout.stacked;
+    final align = stacked ? TextAlign.center : null;
+    final text = <Widget>[
+      Text(title, style: type.heading, textAlign: align),
+      if (message != null) ...[
+        SizedBox(height: theme.space(PaymentSpace.inline)),
+        Text(
+          message!,
+          textAlign: align,
+          style: type.bodyFor(context).copyWith(color: theme.textSecondary),
+        ),
+      ],
+      // Inside a module the action hugs its label (D59, #61-5).
+      if (actionLabel != null && onAction != null) ...[
+        SizedBox(height: theme.space(PaymentSpace.block)),
+        PaymentButton(
+          label: actionLabel!,
+          variant: PaymentButtonVariant.secondary,
+          width: PaymentWidth.hug,
+          onPressed: onAction,
+        ),
+      ],
+    ];
+    if (stacked) {
+      return Semantics(
+        container: true,
+        liveRegion: tone == StatusTone.danger,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            vertical: theme.space(PaymentSpace.group),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ExcludeSemantics(
+                child: PaymentIcon(
+                  icon,
+                  size: PaymentIconSize.large,
+                  color: PaymentTextColor.secondary,
+                ),
+              ),
+              SizedBox(height: theme.space(PaymentSpace.block)),
+              ...text,
+            ],
+          ),
+        ),
+      );
+    }
     return Semantics(
       container: true,
       liveRegion: tone == StatusTone.danger,
@@ -2123,31 +2178,19 @@ class StateMessage extends StatelessWidget {
           gap: theme.space(PaymentSpace.block),
           text: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: type.heading),
-              if (message != null) ...[
-                SizedBox(height: theme.space(PaymentSpace.inline)),
-                Text(
-                  message!,
-                  style: type
-                      .bodyFor(context)
-                      .copyWith(color: theme.textSecondary),
-                ),
-              ],
-              // Inside a module the action hugs its label (D59, #61-5).
-              if (actionLabel != null && onAction != null) ...[
-                SizedBox(height: theme.space(PaymentSpace.block)),
-                PaymentButton(
-                  label: actionLabel!,
-                  variant: PaymentButtonVariant.secondary,
-                  width: PaymentWidth.hug,
-                  onPressed: onAction,
-                ),
-              ],
-            ],
+            children: text,
           ),
         ),
       ),
     );
   }
+}
+
+/// How a [StateMessage] arranges its icon and text.
+enum StateMessageLayout {
+  /// Icon beside start-aligned text, as part of the list it replaces.
+  inline,
+
+  /// A larger icon centred above centred text, for an otherwise empty panel.
+  stacked,
 }
