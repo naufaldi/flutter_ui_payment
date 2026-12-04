@@ -147,6 +147,8 @@ The full token reference, with swatches and values, is in Foundations: [Color](/
 - **`spacing`** is the base unit (default 8). Layouts use multiples by role: inline 4, related 8, block 12, group 16, section 24, major 32.
 - **`amountWeight`** and **`amountFontFamily`** style money. Amounts use tabular figures.
 - **`referenceFontFamily`** is for things people copy or compare digit by digit: virtual account numbers, transaction IDs, promo codes. It defaults to the platform monospace.
+- **`typeScale`** multiplies every `PaymentType` role (default 1). See [Tablets and counters](#tablets-and-counters).
+- **`canvas`** is the page behind kit panels, sheets and cards. It defaults to `surface`; the kit does not paint it.
 
 The package bundles no fonts. Use your app's text theme for everything else.
 
@@ -161,7 +163,7 @@ Without corner overrides, the base radius is 8 dp:
 | Sheet/dialog | 12 dp | `radius * 1.5` |
 | Tag | 4 dp | `radius * 0.5` |
 
-`PaymentType` takes the font family and fallback from `textTheme.bodyMedium`, but defines its own sizes and line heights: body 15/22, label and heading 15/20, input 16/24, title 17/24, caption 13/18 and tag 12/16. Changing the host's body-medium font size does not resize these roles. Text still follows the ambient text scaler. Use `PaymentButtonTheme` for button typography and `PaymentFieldTheme.textStyle` for entered text/placeholders; field labels and helper/error text keep their roles. See [existing-app adoption](/start/existing-app/) for a complete brand bridge.
+`PaymentType` takes the font family and fallback from `textTheme.bodyMedium`, but defines its own sizes and line heights: body 15/22, label and heading 15/20, input 16/24, title 17/24, caption 13/18 and tag 12/16. Changing the host's body-medium font size does not resize these roles; `PaymentTheme.typeScale` does. Text still follows the ambient text scaler. Use `PaymentButtonTheme` for button typography and `PaymentFieldTheme.textStyle` for entered text/placeholders; field labels and helper/error text keep their roles. See [existing-app adoption](/start/existing-app/) for a complete brand bridge.
 
 ## Corner roles
 
@@ -181,6 +183,30 @@ PaymentTheme.fromColorScheme(scheme).copyWith(
 Leave a role unset and it keeps its multiple of `radius`: tag 0.5, control 0.75, sheet 1.5. Zero gives square corners; values must be finite and not negative. Components read the roles through the theme, so call sites need no style. A light/dark switch animates from the corner each theme draws, including a derived one.
 
 `copyWith` keeps a role once set; passing null does not reset it. Build a new `PaymentTheme` to go back to the derived value. To change only buttons, use [`PaymentButtonTheme`](/components/button/#customization) instead; to change only fields, use [`PaymentFieldTheme`](/components/text-field/#customization).
+
+## Tablets and counters
+
+The type roles are phone sizes. A screen read from arm's length, such as a point-of-sale tablet, can grow all of them at once, and give its page a canvas darker than the panels on it:
+
+```dart
+final wide = MediaQuery.sizeOf(context).width >= 840;
+final base = PaymentTheme.fromColorScheme(scheme);
+final tokens = base.copyWith(
+  typeScale: wide ? 1.2 : 1, // 15 sp rows become 18 sp
+  canvas: const Color(0xFFEDE4DA),
+);
+ThemeData(
+  colorScheme: scheme,
+  scaffoldBackgroundColor: tokens.canvas,
+  extensions: [tokens],
+);
+```
+
+`typeScale` is a design size, not an accessibility setting. It stacks with the user's text scale, but the large-text layouts (above 1.5×) and the 1.6× amount cap follow only the user's setting. Spacing and 48 dp targets do not change. Keep it at 1 on phones, where 200% text must still fit 320 dp.
+
+Where one screen needs a different heading than the scale gives, the section-like widgets take a style: `PaymentSection.titleStyle`, `PaymentSummary.titleStyle`, `PaymentReceipt.titleStyle` and `PaymentActionBar.totalStyle`. Each is merged over the kit role, so weight and figures stay unless you set them. `AmountText.style` also takes a size between the roles, such as a 17/24 price.
+
+When the screen already shows the total or the status, drop the repeat: `PaymentSummary(showHeadline: false)` leaves the 32 sp total to the action bar, and `PaymentReceipt` takes your own `status` header (for example "Saved on this device") or `showStatus: false`.
 
 ## Host compositions
 

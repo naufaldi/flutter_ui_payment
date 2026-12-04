@@ -344,6 +344,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
         _Foundation(),
         _SpacingRolesDemo(),
         _ThemeShapeRolesDemo(),
+        _TabletSizingDemo(),
         _AmountTextVariantsDemo(),
         _AmountDemo(),
       ],
@@ -740,6 +741,98 @@ class _ThemeShapeRolesDemo extends StatelessWidget {
               'Tema produk: kotak siku, tag pil, lembar lebih bulat',
             ),
             brand,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// D147: a counter-tablet theme grows every type role with `typeScale`,
+/// paints a darker `canvas` behind surface panels, and lets the summary and
+/// receipt drop what the screen already shows.
+class _TabletSizingDemo extends StatelessWidget {
+  const _TabletSizingDemo();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = PaymentTheme.of(context);
+    final parent = Theme.of(context);
+    final quote = _quote();
+    Widget sample(String title, PaymentTheme tokens, {required bool tablet}) =>
+        Theme(
+          data: parent.copyWith(
+            extensions: [...parent.extensions.values, tokens],
+          ),
+          child: PaymentBox(
+            gap: PaymentSpace.related,
+            children: [
+              PaymentInline(title, weight: PaymentFontWeight.semibold),
+              ColoredBox(
+                color: tokens.canvas,
+                child: Padding(
+                  padding: EdgeInsets.all(theme.space(PaymentSpace.block)),
+                  child: PaymentBox(
+                    padding: PaymentSpace.group,
+                    background: PaymentBoxBackground.surface,
+                    keyline: PaymentKeyline.neutral,
+                    radius: PaymentRadius.box,
+                    children: [
+                      PaymentSummary(
+                        quote: quote,
+                        title: _t(context, 'Order', 'Pesanan'),
+                        showHeadline: !tablet,
+                      ),
+                      PaymentReceipt(
+                        data: PaymentReceiptData(
+                          transactionId: 'POS-000214',
+                          merchantName: 'Ruang Bayar Akademi',
+                          paidAt: _now,
+                          lines: quote.lines,
+                          total: quote.total,
+                          methodLabel: _t(context, 'Cash', 'Tunai'),
+                        ),
+                        status: tablet
+                            ? StatusHeader(
+                                tone: StatusTone.info,
+                                icon: Icons.save_outlined,
+                                title: _t(
+                                  context,
+                                  'Saved on this device',
+                                  'Tersimpan di perangkat',
+                                ),
+                              )
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+    return _Entry(
+      name: 'PaymentTheme · typeScale · canvas · variants',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: theme.space(PaymentSpace.section),
+        children: [
+          sample(
+            _t(context, 'Default theme', 'Tema bawaan'),
+            theme,
+            tablet: false,
+          ),
+          sample(
+            _t(
+              context,
+              'Counter tablet: 1.2× type, darker canvas, no headline, own status',
+              'Tablet kasir: teks 1,2×, kanvas lebih gelap, tanpa total besar, status sendiri',
+            ),
+            theme.copyWith(
+              typeScale: 1.2,
+              canvas: Color.lerp(theme.surface, theme.textPrimary, 0.08),
+            ),
+            tablet: true,
           ),
         ],
       ),

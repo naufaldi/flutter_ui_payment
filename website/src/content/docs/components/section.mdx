@@ -42,6 +42,20 @@ PaymentSection(
 
 The header is one 36 dp band whether or not it has a trailing action, so sections line up on a page. A trailing small button centres on the title's first line; its 48 dp target overhangs the band into the section's padding.
 
+### Title style
+
+`titleStyle` is merged over the 15/20 heading, so a section can match your own panel titles. The header band grows with the title's line, and the title stays a header for screen readers.
+
+```dart
+PaymentSection(
+  title: 'Order',
+  titleStyle: const TextStyle(fontSize: 22, height: 28 / 22),
+  child: orderLines,
+);
+```
+
+`PaymentSummary` and `PaymentReceipt` pass their own `titleStyle` to their sections. To grow every kit role together, use [`PaymentTheme.typeScale`](/concepts/theming/#tablets-and-counters).
+
 ### Without a title
 
 `title` is optional. Without it the section is only vertical padding around its child, which keeps spacing consistent with titled sections.

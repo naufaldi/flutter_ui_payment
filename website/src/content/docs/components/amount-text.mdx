@@ -35,7 +35,7 @@ Variants: caption, row, total, large, display.
 | large | 20/28 amountLarge | Action bar, balance, chart headline |
 | display | 32/36 display | The one display amount on a screen |
 
-Large and display text cap at 1.6 times scaling. Total uses heading weight even when the host selects a heavier amount weight. Use `style` for color and decoration only, such as muted or struck values.
+Large and display text cap at 1.6 times scaling. Total uses heading weight even when the host selects a heavier amount weight. Use `style` for color and decoration, such as muted or struck values, or for a size between the roles (below).
 
 Migrate the deprecated `emphasis: true` to `variant: AmountTextVariant.display`.
 
@@ -63,6 +63,17 @@ AmountText(quote.total, variant: AmountTextVariant.display);
 AmountText(
   record.amount,
   style: const TextStyle(decoration: TextDecoration.lineThrough),
+);
+```
+
+### Size between roles
+
+`style.fontSize` with a matching `height` sets a size the five roles do not have, such as a 17/24 price on a product tile. The variant keeps its weight, tabular figures and font. From 20 sp the amount caps at 1.6× text scaling, like `large`. To grow every role on a tablet, use [`PaymentTheme.typeScale`](/concepts/theming/#tablets-and-counters) instead.
+
+```dart
+AmountText(
+  product.price,
+  style: const TextStyle(fontSize: 17, height: 24 / 17),
 );
 ```
 

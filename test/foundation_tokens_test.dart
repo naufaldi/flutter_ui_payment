@@ -82,6 +82,90 @@ void main() {
     }
   });
 
+  testWidgets('typeScale grows every role, not the large-text layouts', (
+    tester,
+  ) async {
+    late PaymentType type;
+    late bool large;
+    late double firstLine;
+    final theme = PaymentTheme.fromColorScheme(
+      ColorScheme.fromSeed(seedColor: Colors.blue),
+    ).copyWith(typeScale: 1.2);
+    await tester.pumpWidget(
+      host(
+        Builder(
+          builder: (context) {
+            type = PaymentType.of(context);
+            large = PaymentType.isLarge(context);
+            firstLine = PaymentType.firstLineHeight(context);
+            return const SizedBox();
+          },
+        ),
+        theme: ThemeData(extensions: [theme]),
+        textScale: 1.4,
+      ),
+    );
+    // size, line: the phone sizes times 1.2, leading ratio unchanged.
+    for (final (name, style, size, line) in [
+      ('display', type.display, 38.4, 43.2),
+      ('amountLarge', type.amountLarge, 24.0, 33.6),
+      ('title', type.title, 20.4, 28.8),
+      ('label', type.label, 18.0, 24.0),
+      ('caption', type.caption, 15.6, 21.6),
+    ]) {
+      expect(style.fontSize, closeTo(size, 0.001), reason: name);
+      expect(
+        style.fontSize! * style.height!,
+        closeTo(line, 0.001),
+        reason: name,
+      );
+    }
+    // 1.4 × 1.2 is past 1.5, but only the user's 1.4 decides the layout.
+    expect(large, isFalse);
+    expect(firstLine, closeTo(15 * 1.2 * 1.4 * 20 / 15, 0.001));
+  });
+
+  testWidgets('typeScale does not move the 1.6× amount cap', (tester) async {
+    Future<TextScaler?> scalerFor(
+      double typeScale,
+      AmountTextVariant variant,
+    ) async {
+      final theme = PaymentTheme.fromColorScheme(
+        ColorScheme.fromSeed(seedColor: Colors.blue),
+      ).copyWith(typeScale: typeScale);
+      await tester.pumpWidget(
+        host(
+          AmountText(const Money.idr(102500), variant: variant),
+          theme: ThemeData(extensions: [theme]),
+          textScale: 2,
+        ),
+      );
+      return tester.widget<Text>(find.byType(Text)).textScaler;
+    }
+
+    // An 18 sp large amount is still capped; a 21 sp row amount is not.
+    expect((await scalerFor(0.9, AmountTextVariant.large))!.scale(10), 16);
+    expect(await scalerFor(1.4, AmountTextVariant.row), isNull);
+  });
+
+  test('canvas follows surface until a host sets it', () {
+    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF1A1F36));
+    final theme = PaymentTheme.fromColorScheme(scheme);
+    expect(theme.canvas, theme.surface);
+    const paper = Color(0xFFF4F1EC);
+    expect(theme.copyWith(surface: paper).canvas, paper);
+    const desk = Color(0xFFE5DED4);
+    final set = theme.copyWith(canvas: desk).copyWith(surface: paper);
+    expect(set.canvas, desk);
+    expect(set.surface, paper);
+    // Lerp blends from the side that is unset, and stays derived when
+    // neither is set.
+    final mid = theme.lerp(theme.copyWith(canvas: desk, typeScale: 2), 0.5);
+    expect(mid.canvas, Color.lerp(theme.surface, desk, 0.5));
+    expect(mid.typeScale, 1.5);
+    expect(theme.lerp(theme.copyWith(surface: paper), 1).canvas, paper);
+  });
+
   test('derived border is a 3:1 control edge in light and dark', () {
     for (final brightness in Brightness.values) {
       final scheme = ColorScheme.fromSeed(
@@ -138,6 +222,33 @@ void main() {
     final normal = await height(1);
     final doubled = await height(2);
     expect(doubled, lessThanOrEqualTo(normal * 1.6 + 1));
+  });
+
+  testWidgets('AmountText takes a size between row and large', (tester) async {
+    Future<TextStyle> pump(double scale) async {
+      await tester.pumpWidget(
+        host(
+          const Align(
+            alignment: Alignment.topLeft,
+            child: AmountText(
+              Money.idr(22000),
+              style: TextStyle(fontSize: 17, height: 24 / 17),
+            ),
+          ),
+          textScale: scale,
+        ),
+      );
+      return tester.widget<Text>(find.byType(Text)).style!;
+    }
+
+    final style = await pump(1);
+    expect(style.fontSize, 17);
+    expect(style.fontWeight, FontWeight.w400);
+    expect(style.fontFeatures, contains(const FontFeature.tabularFigures()));
+    expect(tester.getSize(find.byType(Text)).height, closeTo(24, 0.5));
+    // Below 20 sp it keeps growing with the text, like the row it extends.
+    await pump(2);
+    expect(tester.getSize(find.byType(Text)).height, closeTo(48, 0.5));
   });
 
   test('copyWith re-derives border and disabled from textSecondary', () {

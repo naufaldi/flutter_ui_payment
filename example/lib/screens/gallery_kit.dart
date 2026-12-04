@@ -1477,6 +1477,13 @@ class _AmountTextVariantsDemo extends StatelessWidget {
             ),
           ),
           InfoRow(
+            label: _t(context, 'Price, 17/24', 'Harga, 17/24'),
+            value: const AmountText(
+              Money.idr(22000),
+              style: TextStyle(fontSize: 17, height: 24 / 17),
+            ),
+          ),
+          InfoRow(
             label: _t(context, 'Muted', 'Redup'),
             value: AmountText(
               const Money.idr(102500),
