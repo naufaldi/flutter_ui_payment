@@ -125,22 +125,11 @@ From here the snippets are fragments for your own screen. Map your backend's quo
 
 ```dart
 final quote = PaymentQuote(
-  id: 'q-118',
-  revision: 1,
-  lines: const [
-    QuoteLine(
-      label: 'Paket Belajar',
-      detail: '1 × 1 month',
-      amount: Money.idr(100000),
-    ),
-    QuoteLine(
-      label: 'Service fee',
-      amount: Money.idr(2500),
-      kind: QuoteLineKind.fee,
-    ),
-  ],
-  total: const Money.idr(102500),
-  expiresAt: serverQuote.expiresAt, // from your backend
+  id: serverQuote.id,
+  revision: serverQuote.revision,
+  lines: serverQuote.lines, // mapped to List<QuoteLine> by the host
+  total: serverQuote.total, // mapped to Money by the host
+  expiresAt: serverQuote.expiresAt,
 );
 
 const methods = [
@@ -183,7 +172,7 @@ Scaffold(
     updating: requoting, // shows "Updating total…" and you disable the action
     action: PaymentButton(
       label: 'Review payment',
-      onPressed: requoting ? null : openReview,
+      onPressed: requoting ? null : () => openReview(quote),
     ),
   ),
 );
@@ -198,17 +187,37 @@ Scaffold(
 
 `PaymentConfirmation` is the review step. After a re-quote, pass the old quote as `previousQuote`: the customer must accept the new total before `onConfirm` becomes reachable.
 
-In 0.10.0, `PaymentQuote.id` and `expiresAt` can be null for local carts. For a server-backed checkout, validate the required fields in your host before opening review. The snippets below assume `quoteId` is the non-null ID you validated for the current quote.
+In 0.10.0, `PaymentQuote.id` and `expiresAt` can be null for local carts. This server-backed checkout requires both. Guard the quote before opening review:
+
+```dart
+void openReview(PaymentQuote candidate) {
+  final quoteId = candidate.id;
+  final expiresAt = candidate.expiresAt;
+  if (quoteId == null ||
+      quoteId.trim().isEmpty ||
+      expiresAt == null ||
+      !expiresAt.isAfter(host.clock())) {
+    showQuoteUnavailable(); // host UI: ask for a fresh quote
+    return;
+  }
+  showReview((quote: candidate, id: quoteId, revision: candidate.revision));
+}
+```
+
+`showReview` passes that snapshot as `review` to the review, authorization, and submit steps below. When the backend replaces a quote, discard the old review and run `openReview` with the replacement before the customer accepts it. The host's `isCurrentReview` check ignores late responses for a review that was closed or replaced.
 
 ```dart
 PaymentConfirmation(
-  quote: quote,
+  quote: review.quote,
   method: selectedMethod,
   previousQuote: previousQuote,
   onConfirm: () async {
-    // Ask your backend whether this quote revision is still valid before
-    // authorizing. If it changed, show the new quote instead.
-    await host.revalidateQuote(quoteId, quote.revision);
+    final accepted = await host.revalidateQuote(review.id, review.revision);
+    if (!isCurrentReview(review)) return;
+    if (!accepted) {
+      showQuoteUnavailable();
+      return;
+    }
     setState(() => step = CheckoutStep.authorize);
   },
 );
@@ -230,7 +239,8 @@ AuthorizationPrompt(
   methodLabel: selectedMethod.label,
   onStart: () async {
     setState(() => authPhase = AuthorizationPhase.inProgress);
-    final result = await host.authorize(quoteId); // your PIN/OTP/biometric flow
+    final result = await host.authorize(review.id, review.revision);
+    if (!isCurrentReview(review)) return;
     setState(() => authPhase = result);
     if (result == AuthorizationPhase.approved) await submit();
   },
@@ -252,8 +262,8 @@ late PaymentAttempt attempt;
 Future<void> submit() async {
   attempt = PaymentAttempt(
     attemptId: host.newAttemptId(), // persist it: you need it after a restart
-    quoteId: quoteId,
-    quoteRevision: quote.revision,
+    quoteId: review.id,
+    quoteRevision: review.revision,
     methodId: selectedMethod.id,
     submission: SubmissionState.sending,
   );
