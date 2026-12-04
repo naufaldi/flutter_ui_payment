@@ -36,6 +36,7 @@ part 'gallery_host_checkout.dart';
 part 'gallery_host_recovery.dart';
 part 'gallery_host_journey.dart';
 part 'gallery_shell_layout.dart';
+part 'gallery_pos.dart';
 
 void _galleryFeedback(BuildContext context, String en, String id) {
   showPaymentToast(context, message: _t(context, en, id));
@@ -124,6 +125,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
             id: 'forms',
             label: t('Forms', 'Formulir'),
             icon: Icons.edit_note,
+          ),
+          PaymentNavItem(
+            id: 'pos',
+            label: t('Point of sale', 'Kasir'),
+            icon: Icons.point_of_sale_outlined,
           ),
           PaymentNavItem(
             id: 'find',
@@ -298,6 +304,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
         _KitSpecimen('loading_skeleton'),
         _KitSpecimen('state_message'),
         _KitSpecimen('chart_module'),
+      ],
+      'pos' => const [
+        _PosOrderDemo(),
+        _AmountChoiceSpecimen(),
+        _SyncBadgeSpecimen(),
       ],
       'navigation' => const [_NavigationDemo(), _ShellLayoutDemo()],
       'sheets' => const [_SheetsDemo()],

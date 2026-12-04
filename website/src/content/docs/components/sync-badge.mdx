@@ -1,0 +1,56 @@
+---
+title: Sync badge
+description: The sync state of a record kept on the device, from saved on device to synced.
+---
+
+import Props from '../../../components/Props.astro';
+
+`PaymentSyncBadge` names where a record stands between the device and the host's server: saved on device, syncing, synced, or needing attention. Each state has a fixed tone and icon, so every screen says it the same way. The host decides the state; the kit only draws it.
+
+## Usage
+
+```dart
+PaymentSyncBadge(sale.syncState);
+
+// A narrow app bar: short text, full state spoken.
+PaymentSyncBadge(PaymentSyncState.savedOnDevice, label: 'Offline · 2');
+```
+
+## Variants
+
+- **Saved on device** (`savedOnDevice`): warning tone, phone icon.
+- **Syncing** (`syncing`): info tone, sync icon.
+- **Synced** (`synced`): success tone, cloud icon.
+- **Needs attention** (`needsAttention`): danger tone, sync-problem icon, "Sync failed".
+- **Short label**: `label` replaces the visible text; the full state stays the spoken label.
+
+## Which variant when
+
+Use the state that matches the host's record. Use the short label only where the full text cannot fit, such as an app bar on a phone. Use a [badge](/components/badge/) for payment status; sync state is about storage, not whether a payment succeeded.
+
+## States
+
+The badge is static. To show a change, rebuild it with the new state; wrap it in `motion.fullWidthSwap` or an `AnimatedSwitcher` with `PaymentMotion.fadeScale` if the change should be noticed.
+
+## Do and don't
+
+**Do** keep payment status and sync state as two separate badges when a record has both.
+
+**Don't** show "Synced" before the host has confirmed the server stored the record.
+
+## Content guidelines
+
+The default labels come from `PaymentLocalizations.syncState`. Override them in a host localizations subclass rather than passing a full `label` everywhere.
+
+## Accessibility
+
+The badge speaks the full state even with a short visible label. Color is never the only signal: each state has its own icon and text.
+
+## API
+
+<Props names={["PaymentSyncBadge", "PaymentSyncState"]} />
+
+## See also
+
+- [Badge](/components/badge/) for other statuses.
+- [Status header](/components/status-header/) for a full-width status.

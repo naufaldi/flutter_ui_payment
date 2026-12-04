@@ -64,6 +64,11 @@ class PaymentMotion {
   /// do not scale.
   double get pressedScale => reduced ? 1 : 0.96;
 
+  /// Scale applied while a card or tile, such as a product tile, is held
+  /// down. Larger surfaces move less: at 0.98 a 160 dp tile's edges move
+  /// about 1.6 dp, close to what [pressedScale] moves a 48 dp control.
+  double get surfacePressedScale => reduced ? 1 : 0.98;
+
   /// Fade plus a slight scale-up from 0.95, never from nothing.
   static Widget fadeScale(Widget child, Animation<double> animation) {
     final curved = _eased(animation);
@@ -142,4 +147,49 @@ class PaymentMotion {
       child: ExcludeFocus(excluding: !enabled, child: child),
     ),
   );
+}
+
+/// Page transitions that match the kit: the next page fades in and rises
+/// 8 dp ([PaymentMotion.fadeRise]) over [PaymentMotion.enter] (220 ms); going
+/// back only fades, over [PaymentMotion.exit] (150 ms). Under reduced
+/// motion the page changes without moving or fading.
+///
+/// Register it for the platforms you ship in `ThemeData.pageTransitionsTheme`:
+///
+/// ```dart
+/// pageTransitionsTheme: const PageTransitionsTheme(
+///   builders: {
+///     TargetPlatform.android: PaymentPageTransitionsBuilder(),
+///     TargetPlatform.iOS: PaymentPageTransitionsBuilder(),
+///   },
+/// ),
+/// ```
+///
+/// It replaces the iOS back-swipe transition on the platforms it is set for.
+/// A pop during a push drops the remaining rise of up to 8 dp at once and
+/// fades out, so going back never rises.
+class PaymentPageTransitionsBuilder extends PageTransitionsBuilder {
+  const PaymentPageTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => const PaymentMotion._(false).enter;
+
+  @override
+  Duration get reverseTransitionDuration => const PaymentMotion._(false).exit;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (PaymentMotion.of(context).reduced) return child;
+    return PaymentMotion.fadeRise(
+      child,
+      animation,
+      back: animation.status == AnimationStatus.reverse,
+    );
+  }
 }

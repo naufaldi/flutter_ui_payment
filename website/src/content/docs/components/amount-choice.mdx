@@ -1,0 +1,73 @@
+---
+title: Amount choice
+description: Pick one amount from a few, such as quick cash amounts at a register, in a fixed order.
+---
+
+import Props from '../../../components/Props.astro';
+
+`PaymentAmountChoice` lets a person pick one amount from a short list, such as the cash a customer handed over. The options keep the order you give at every width and text size.
+
+## Usage
+
+```dart
+PaymentAmountChoice(
+  options: const [
+    PaymentAmountOption(Money.idr(46000), label: 'Uang pas'),
+    PaymentAmountOption(Money.idr(50000)),
+    PaymentAmountOption(Money.idr(100000)),
+  ],
+  selected: tendered,
+  onSelected: (option) => setState(() => tendered = option),
+);
+```
+
+`selected` and `onSelected` work with options, not bare amounts. Two options are equal when their amount and label both match, so an "Uang pas" option for Rp50.000 and a plain Rp50.000 preset stay separate choices and only the one tapped is checked. Read the tendered money from `option.amount`.
+
+```dart
+const PaymentAmountChoice(
+  options: [
+    PaymentAmountOption(Money.idr(50000), label: 'Uang pas'),
+    PaymentAmountOption(Money.idr(50000)),
+  ],
+  selected: PaymentAmountOption(Money.idr(50000), label: 'Uang pas'),
+  onSelected: null,
+);
+```
+
+All options share one width, sized to the longest label, and wrap into as many rows as they need. A null `onSelected` disables them.
+
+## Variants
+
+- **Formatted amount** (default): the option shows the amount in the active locale's money format.
+- **Labelled amount**: `label` replaces the visible text, such as "Exact"; the spoken label keeps the amount.
+
+## Which variant when
+
+Use a labelled amount for a meaning beyond the number, such as the exact total. Use [Button group](/components/button-group/) for actions; it may move the emphasized action first or into a menu when space runs out, which suits actions but not a set of values. Use a [currency field](/components/currency-field/) for any amount not in the list.
+
+## States
+
+Each option is unselected, selected (accent fill) or disabled. A disabled selected option keeps a 2 dp ring on a muted fill, so a locked choice still shows what was picked. The fill changes over `PaymentMotion.quick`, or at once from the keyboard and under reduced motion. At most one option is checked: if the list repeats an equal option, only the first is (debug builds assert that options differ). `selected: null` selects none.
+
+## Do and don't
+
+**Do** keep the list short, two to five amounts, in ascending order.
+
+**Don't** use it for actions such as Pay or Cancel.
+
+## Content guidelines
+
+Prefer round amounts people actually hand over. Keep labels to one or two words.
+
+## Accessibility
+
+Options form one mutually exclusive group: each is a button that reports checked or not checked and speaks its amount. Every option is at least 48 dp tall and shows the keyboard focus ring. At 200% text on a 320 dp screen the options stack one per row in the same order.
+
+## API
+
+<Props names={["PaymentAmountChoice", "PaymentAmountOption"]} />
+
+## See also
+
+- [Currency field](/components/currency-field/) for a typed amount.
+- In the example app gallery, open **Point of sale** to pick a quick amount.

@@ -1,0 +1,57 @@
+---
+title: Quantity stepper
+description: Minus, the quantity and plus, with bounds and an optional remove action at the minimum.
+---
+
+import Props from '../../../components/Props.astro';
+
+`PaymentQuantityStepper` changes how many of an item are in an order. The host owns the quantity and reports each change back.
+
+## Usage
+
+```dart
+PaymentQuantityStepper(
+  value: line.quantity,
+  itemLabel: line.name,
+  max: 20,
+  onChanged: (quantity) => order.setQuantity(line.id, quantity),
+  onRemove: () => order.remove(line.id),
+);
+```
+
+## Variants
+
+- **Bounded**: minus is disabled at `min` (default 1) and plus at `max`.
+- **With remove**: with `onRemove`, minus becomes a delete action at `min`, so the last item leaves the order from the same place.
+- **Disabled**: a null `onChanged` disables both controls.
+
+## Which variant when
+
+Use the remove variant for order lines, where one item is the lowest useful count. Use the bounded variant without remove where zero is not allowed and removing is elsewhere, or set `min: 0` where zero is a valid count.
+
+## States
+
+The value changes in place with tabular digits; it never rolls or counts. The two controls follow [Icon button](/components/icon-button/) states: enabled, pressed and disabled.
+
+## Do and don't
+
+**Do** pass the item name as `itemLabel`, so each control says what it changes.
+
+**Don't** use it for money; use a [currency field](/components/currency-field/) or [amount choice](/components/amount-choice/).
+
+## Content guidelines
+
+`itemLabel` is read in the spoken labels, such as "Add one Latte", "Decrease Latte" and, at the minimum, "Remove Latte". Use the same name the order line shows.
+
+## Accessibility
+
+Both controls are 48 dp targets with spoken tooltips. The value is a live region read as "Latte quantity 2", so a screen reader hears the new count after each tap.
+
+## API
+
+<Props names={["PaymentQuantityStepper"]} />
+
+## See also
+
+- [Product tile](/components/product-tile/) for adding the first item.
+- [Icon button](/components/icon-button/) for the controls.

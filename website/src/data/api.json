@@ -2573,6 +2573,631 @@
     ],
     "copyWith": null
   },
+  "PaymentSyncState": {
+    "kind": "enum",
+    "file": "lib/src/commerce/commerce.dart",
+    "doc": "Where a record stands between this device and the host's server.\n\nThe host decides the state; the kit only names and draws it.",
+    "values": [
+      {
+        "name": "savedOnDevice",
+        "doc": "Kept on this device only, waiting to upload."
+      },
+      {
+        "name": "syncing",
+        "doc": "Uploading now."
+      },
+      {
+        "name": "synced",
+        "doc": "Stored on the server."
+      },
+      {
+        "name": "needsAttention",
+        "doc": "The upload failed and needs the person or the host to act."
+      }
+    ]
+  },
+  "PaymentSyncBadge": {
+    "kind": "class",
+    "file": "lib/src/commerce/commerce.dart",
+    "doc": "A `PaymentBadge` for a `PaymentSyncState`, with a fixed tone and icon for\neach state so every screen says the same thing the same way.\n\n`label` shows a shorter text, such as \"Offline\" on a narrow app bar; the\nfull state is always the spoken label.",
+    "extends": "StatelessWidget",
+    "constructors": [
+      {
+        "name": "PaymentSyncBadge",
+        "factory": false,
+        "params": [
+          {
+            "name": "state",
+            "type": "PaymentSyncState",
+            "required": true,
+            "default": null,
+            "named": false,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "state",
+            "doc": ""
+          },
+          {
+            "name": "label",
+            "type": "String?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "label",
+            "doc": "Short visible text. Defaults to the full state label."
+          }
+        ],
+        "doc": ""
+      }
+    ],
+    "getters": [],
+    "statics": [],
+    "members": [
+      {
+        "name": "state",
+        "kind": "field",
+        "static": false,
+        "type": "PaymentSyncState",
+        "doc": ""
+      },
+      {
+        "name": "label",
+        "kind": "field",
+        "static": false,
+        "type": "String?",
+        "doc": "Short visible text. Defaults to the full state label."
+      }
+    ],
+    "copyWith": null
+  },
+  "PaymentQuantityStepper": {
+    "kind": "class",
+    "file": "lib/src/commerce/commerce.dart",
+    "doc": "Minus, the quantity and plus, each control a 48 dp target.\n\nMinus is disabled at `min` and plus at `max`. With `onRemove`, minus turns\ninto a delete action at `min`, so the last item leaves the order from the\nsame place. A null `onChanged` disables the stepper.",
+    "extends": "StatelessWidget",
+    "constructors": [
+      {
+        "name": "PaymentQuantityStepper",
+        "factory": false,
+        "params": [
+          {
+            "name": "value",
+            "type": "int",
+            "required": true,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "value",
+            "doc": "The current quantity, owned by the host."
+          },
+          {
+            "name": "itemLabel",
+            "type": "String",
+            "required": true,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "itemLabel",
+            "doc": "What is counted, read in the controls' spoken labels (\"Add one Latte\")."
+          },
+          {
+            "name": "onChanged",
+            "type": "ValueChanged<int>?",
+            "required": true,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "onChanged",
+            "doc": "Reports the next quantity; null disables both controls."
+          },
+          {
+            "name": "min",
+            "type": "int",
+            "required": false,
+            "default": "1",
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "min",
+            "doc": "Lowest quantity. Default 1."
+          },
+          {
+            "name": "max",
+            "type": "int?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "max",
+            "doc": "Highest quantity, or no limit."
+          },
+          {
+            "name": "onRemove",
+            "type": "VoidCallback?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "onRemove",
+            "doc": "Removes the item; shown in place of minus at `min`."
+          }
+        ],
+        "doc": ""
+      }
+    ],
+    "getters": [],
+    "statics": [],
+    "members": [
+      {
+        "name": "value",
+        "kind": "field",
+        "static": false,
+        "type": "int",
+        "doc": "The current quantity, owned by the host."
+      },
+      {
+        "name": "itemLabel",
+        "kind": "field",
+        "static": false,
+        "type": "String",
+        "doc": "What is counted, read in the controls' spoken labels (\"Add one Latte\")."
+      },
+      {
+        "name": "onChanged",
+        "kind": "field",
+        "static": false,
+        "type": "ValueChanged<int>?",
+        "doc": "Reports the next quantity; null disables both controls."
+      },
+      {
+        "name": "min",
+        "kind": "field",
+        "static": false,
+        "type": "int",
+        "doc": "Lowest quantity. Default 1."
+      },
+      {
+        "name": "max",
+        "kind": "field",
+        "static": false,
+        "type": "int?",
+        "doc": "Highest quantity, or no limit."
+      },
+      {
+        "name": "onRemove",
+        "kind": "field",
+        "static": false,
+        "type": "VoidCallback?",
+        "doc": "Removes the item; shown in place of minus at `min`."
+      }
+    ],
+    "copyWith": null
+  },
+  "PaymentProductTileLayout": {
+    "kind": "enum",
+    "file": "lib/src/commerce/commerce.dart",
+    "doc": "How a `PaymentProductTile` arranges its parts.",
+    "values": [
+      {
+        "name": "stacked",
+        "doc": "Media and count on top, then the name and price: a grid cell."
+      },
+      {
+        "name": "row",
+        "doc": "Media, name and price, and count side by side: a short list row, for\nphones in landscape and large text."
+      }
+    ]
+  },
+  "PaymentProductTile": {
+    "kind": "class",
+    "file": "lib/src/commerce/commerce.dart",
+    "doc": "A product in a menu or catalog: media, name, price and how many are\nalready in the order. Tapping it reports `onPressed`, usually \"add one\".\n\nThe tile sizes to its content, so give it a grid whose rows fit the\ntallest tile at the current text size rather than a fixed aspect ratio.\nWhile held it scales to `PaymentMotion.surfacePressedScale`; a selected\noutline fades in when `quantity` rises above zero, painted over the tile\nso the layout never moves, and the count badge enters with\n`PaymentMotion.fadeScale`. All of it is instant under reduced motion.\n\nGive it a bounded width, such as a grid cell or a fixed-width box in a\nhorizontal strip.",
+    "extends": "StatelessWidget",
+    "constructors": [
+      {
+        "name": "PaymentProductTile",
+        "factory": false,
+        "params": [
+          {
+            "name": "name",
+            "type": "String",
+            "required": true,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "name",
+            "doc": ""
+          },
+          {
+            "name": "price",
+            "type": "Money",
+            "required": true,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "price",
+            "doc": ""
+          },
+          {
+            "name": "onPressed",
+            "type": "VoidCallback?",
+            "required": true,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "onPressed",
+            "doc": "Host action, such as adding one to the order; null disables the tile."
+          },
+          {
+            "name": "media",
+            "type": "Widget?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "media",
+            "doc": "Picture of the product, such as a `PaymentImage`. Clipped to the\ncontrol radius in a square slot. Wins over `icon`."
+          },
+          {
+            "name": "icon",
+            "type": "IconData?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "icon",
+            "doc": "Glyph drawn on a `tint` block when there is no `media`."
+          },
+          {
+            "name": "tint",
+            "type": "Color?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "tint",
+            "doc": "Block color behind `icon`, such as a category color. Defaults to\n`PaymentTheme.surfaceMuted`."
+          },
+          {
+            "name": "quantity",
+            "type": "int",
+            "required": false,
+            "default": "0",
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "quantity",
+            "doc": "How many are in the order. Zero hides the badge and the outline."
+          },
+          {
+            "name": "layout",
+            "type": "PaymentProductTileLayout",
+            "required": false,
+            "default": "PaymentProductTileLayout.stacked",
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "layout",
+            "doc": ""
+          },
+          {
+            "name": "nameMaxLines",
+            "type": "int",
+            "required": false,
+            "default": "2",
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "nameMaxLines",
+            "doc": "Lines the name may take before it ends with an ellipsis."
+          }
+        ],
+        "doc": ""
+      }
+    ],
+    "getters": [],
+    "statics": [],
+    "members": [
+      {
+        "name": "name",
+        "kind": "field",
+        "static": false,
+        "type": "String",
+        "doc": ""
+      },
+      {
+        "name": "price",
+        "kind": "field",
+        "static": false,
+        "type": "Money",
+        "doc": ""
+      },
+      {
+        "name": "onPressed",
+        "kind": "field",
+        "static": false,
+        "type": "VoidCallback?",
+        "doc": "Host action, such as adding one to the order; null disables the tile."
+      },
+      {
+        "name": "media",
+        "kind": "field",
+        "static": false,
+        "type": "Widget?",
+        "doc": "Picture of the product, such as a `PaymentImage`. Clipped to the\ncontrol radius in a square slot. Wins over `icon`."
+      },
+      {
+        "name": "icon",
+        "kind": "field",
+        "static": false,
+        "type": "IconData?",
+        "doc": "Glyph drawn on a `tint` block when there is no `media`."
+      },
+      {
+        "name": "tint",
+        "kind": "field",
+        "static": false,
+        "type": "Color?",
+        "doc": "Block color behind `icon`, such as a category color. Defaults to\n`PaymentTheme.surfaceMuted`."
+      },
+      {
+        "name": "quantity",
+        "kind": "field",
+        "static": false,
+        "type": "int",
+        "doc": "How many are in the order. Zero hides the badge and the outline."
+      },
+      {
+        "name": "layout",
+        "kind": "field",
+        "static": false,
+        "type": "PaymentProductTileLayout",
+        "doc": ""
+      },
+      {
+        "name": "nameMaxLines",
+        "kind": "field",
+        "static": false,
+        "type": "int",
+        "doc": "Lines the name may take before it ends with an ellipsis."
+      }
+    ],
+    "copyWith": null
+  },
+  "PaymentAmountOption": {
+    "kind": "class",
+    "file": "lib/src/commerce/commerce.dart",
+    "doc": "One amount in a `PaymentAmountChoice`.\n\nTwo options are equal when both the amount and the label match, so an\n\"Exact\" option and a round preset of the same amount stay two choices.",
+    "extends": null,
+    "constructors": [
+      {
+        "name": "PaymentAmountOption",
+        "factory": false,
+        "params": [
+          {
+            "name": "amount",
+            "type": "Money",
+            "required": true,
+            "default": null,
+            "named": false,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "amount",
+            "doc": ""
+          },
+          {
+            "name": "label",
+            "type": "String?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "label",
+            "doc": "Visible text in place of the formatted amount, such as \"Exact\". The\nspoken label keeps the amount."
+          }
+        ],
+        "doc": ""
+      }
+    ],
+    "getters": [
+      {
+        "name": "hashCode",
+        "type": "int",
+        "doc": ""
+      }
+    ],
+    "statics": [],
+    "members": [
+      {
+        "name": "amount",
+        "kind": "field",
+        "static": false,
+        "type": "Money",
+        "doc": ""
+      },
+      {
+        "name": "label",
+        "kind": "field",
+        "static": false,
+        "type": "String?",
+        "doc": "Visible text in place of the formatted amount, such as \"Exact\". The\nspoken label keeps the amount."
+      }
+    ],
+    "copyWith": null
+  },
+  "PaymentAmountChoice": {
+    "kind": "class",
+    "file": "lib/src/commerce/commerce.dart",
+    "doc": "Pick one amount from a few, such as quick cash amounts at a register.\n\nOptions keep the order given at every width and text size: they share one\ncell width, sized to the longest label, and wrap into as many rows as\nthey need. `PaymentButtonGroup` is for actions; this is for a value.\n\nEach option is a 48 dp radio-like target in one mutually exclusive group.\nThe selected fill changes over `PaymentMotion.quick`, or at once from the\nkeyboard and under reduced motion. With a null `onSelected` the chosen\namount keeps a ring so a locked choice still shows what was picked.\n\nNeeds a bounded width.",
+    "extends": "StatelessWidget",
+    "constructors": [
+      {
+        "name": "PaymentAmountChoice",
+        "factory": false,
+        "params": [
+          {
+            "name": "options",
+            "type": "List<PaymentAmountOption>",
+            "required": true,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "options",
+            "doc": "At least one option. Give each a distinct amount or label."
+          },
+          {
+            "name": "selected",
+            "type": "PaymentAmountOption?",
+            "required": true,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "selected",
+            "doc": "The chosen option, or none. Only one cell is ever checked: if the list\nrepeats an equal option, the first one is."
+          },
+          {
+            "name": "onSelected",
+            "type": "ValueChanged<PaymentAmountOption>?",
+            "required": true,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "onSelected",
+            "doc": "Reports the tapped option; read its `PaymentAmountOption.amount`. Null\ndisables the options."
+          }
+        ],
+        "doc": ""
+      }
+    ],
+    "getters": [],
+    "statics": [],
+    "members": [
+      {
+        "name": "options",
+        "kind": "field",
+        "static": false,
+        "type": "List<PaymentAmountOption>",
+        "doc": "At least one option. Give each a distinct amount or label."
+      },
+      {
+        "name": "selected",
+        "kind": "field",
+        "static": false,
+        "type": "PaymentAmountOption?",
+        "doc": "The chosen option, or none. Only one cell is ever checked: if the list\nrepeats an equal option, the first one is."
+      },
+      {
+        "name": "onSelected",
+        "kind": "field",
+        "static": false,
+        "type": "ValueChanged<PaymentAmountOption>?",
+        "doc": "Reports the tapped option; read its `PaymentAmountOption.amount`. Null\ndisables the options."
+      }
+    ],
+    "copyWith": null
+  },
+  "PaymentPressScale": {
+    "kind": "class",
+    "file": "lib/src/foundation/focus_ring.dart",
+    "doc": "Press feedback: the child shrinks while held and springs back on release,\nover `PaymentMotion.press` on `PaymentMotion.easeOut`. A drag beyond the\ntouch slop releases it. Nothing scales under reduced motion.\n\nThe default constructor is for small targets such as icon and link\nbuttons (`PaymentMotion.pressedScale`). `PaymentPressScale.surface` is for\ncards and tiles that are not full width (`PaymentMotion.surfacePressedScale`).\nFull-width buttons and rows keep Material's pressed layer instead, because\nscaling a wide slab moves its edges by several pixels and reads as a lurch.\n\nIt only draws the feedback: put the tap handler (an `InkWell` or a\nbutton) inside it.",
+    "extends": "StatefulWidget",
+    "constructors": [
+      {
+        "name": "PaymentPressScale",
+        "factory": false,
+        "params": [
+          {
+            "name": "child",
+            "type": "Widget",
+            "required": true,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "child",
+            "doc": ""
+          },
+          {
+            "name": "enabled",
+            "type": "bool",
+            "required": false,
+            "default": "true",
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "enabled",
+            "doc": "A disabled control does not react to a press."
+          }
+        ],
+        "doc": ""
+      },
+      {
+        "name": "PaymentPressScale.surface",
+        "factory": false,
+        "params": [
+          {
+            "name": "child",
+            "type": "Widget",
+            "required": true,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "child",
+            "doc": ""
+          },
+          {
+            "name": "enabled",
+            "type": "bool",
+            "required": false,
+            "default": "true",
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "enabled",
+            "doc": "A disabled control does not react to a press."
+          }
+        ],
+        "doc": "Press feedback for a card or tile."
+      }
+    ],
+    "getters": [],
+    "statics": [],
+    "members": [
+      {
+        "name": "child",
+        "kind": "field",
+        "static": false,
+        "type": "Widget",
+        "doc": ""
+      },
+      {
+        "name": "enabled",
+        "kind": "field",
+        "static": false,
+        "type": "bool",
+        "doc": "A disabled control does not react to a press."
+      }
+    ],
+    "copyWith": null
+  },
   "HostErrorCategory": {
     "kind": "enum",
     "file": "lib/src/foundation/host_error.dart",
@@ -2704,6 +3329,62 @@
         "static": false,
         "type": "bool",
         "doc": "Whether the server may have acted on the request. Callers must not\ntreat these as failures."
+      }
+    ],
+    "copyWith": null
+  },
+  "PaymentEnterOnce": {
+    "kind": "class",
+    "file": "lib/src/foundation/motion_widgets.dart",
+    "doc": "Plays `PaymentMotion.fadeRise` once, when the child is first built: it\nfades in and rises 8 dp over `PaymentMotion.enter`.\n\nUse it for a row the person just caused to appear, such as a new line in\nan order. Don't wrap rows that are already there when the screen opens:\npass `play: false` for those, so only new rows move.\n\nIn a lazy list a playing row is kept alive, so scrolling it away and back\ndoes not play the entrance again. Under reduced motion it shows at once.",
+    "extends": "StatefulWidget",
+    "constructors": [
+      {
+        "name": "PaymentEnterOnce",
+        "factory": false,
+        "params": [
+          {
+            "name": "child",
+            "type": "Widget",
+            "required": true,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "child",
+            "doc": ""
+          },
+          {
+            "name": "play",
+            "type": "bool",
+            "required": false,
+            "default": "true",
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "play",
+            "doc": "False shows the child at rest with no entrance."
+          }
+        ],
+        "doc": ""
+      }
+    ],
+    "getters": [],
+    "statics": [],
+    "members": [
+      {
+        "name": "child",
+        "kind": "field",
+        "static": false,
+        "type": "Widget",
+        "doc": ""
+      },
+      {
+        "name": "play",
+        "kind": "field",
+        "static": false,
+        "type": "bool",
+        "doc": "False shows the child at rest with no entrance."
       }
     ],
     "copyWith": null
@@ -6724,6 +7405,46 @@
         "doc": "Sign-in heading over what the connecting app can never do (D61)."
       },
       {
+        "name": "quantityInOrder",
+        "kind": "method",
+        "static": false,
+        "type": "String",
+        "signature": "String quantityInOrder(int quantity)",
+        "doc": "Spoken quantity of an item already in an order (product tile badge)."
+      },
+      {
+        "name": "quantityValue",
+        "kind": "method",
+        "static": false,
+        "type": "String",
+        "signature": "String quantityValue(String item, int quantity)",
+        "doc": "Spoken quantity stepper value."
+      },
+      {
+        "name": "decreaseQuantity",
+        "kind": "method",
+        "static": false,
+        "type": "String",
+        "signature": "String decreaseQuantity(String item)",
+        "doc": "Quantity stepper decrease action."
+      },
+      {
+        "name": "increaseQuantity",
+        "kind": "method",
+        "static": false,
+        "type": "String",
+        "signature": "String increaseQuantity(String item)",
+        "doc": "Quantity stepper increase action."
+      },
+      {
+        "name": "syncState",
+        "kind": "method",
+        "static": false,
+        "type": "String",
+        "signature": "String syncState(PaymentSyncState state)",
+        "doc": "Full label of a record's sync state."
+      },
+      {
         "name": "paymentStatusShort",
         "kind": "method",
         "static": false,
@@ -6794,6 +7515,11 @@
         "name": "pressedScale",
         "type": "double",
         "doc": "Scale applied while a compact control is held down. Full-width buttons\ndo not scale."
+      },
+      {
+        "name": "surfacePressedScale",
+        "type": "double",
+        "doc": "Scale applied while a card or tile, such as a product tile, is held\ndown. Larger surfaces move less: at 0.98 a 160 dp tile's edges move\nabout 1.6 dp, close to what `pressedScale` moves a 48 dp control."
       }
     ],
     "statics": [
@@ -6886,6 +7612,13 @@
         "doc": "Scale applied while a compact control is held down. Full-width buttons\ndo not scale."
       },
       {
+        "name": "surfacePressedScale",
+        "kind": "getter",
+        "static": false,
+        "type": "double",
+        "doc": "Scale applied while a card or tile, such as a product tile, is held\ndown. Larger surfaces move less: at 0.98 a 160 dp tile's edges move\nabout 1.6 dp, close to what `pressedScale` moves a 48 dp control."
+      },
+      {
         "name": "fadeScale",
         "kind": "static",
         "static": true,
@@ -6918,6 +7651,35 @@
         "doc": "Layout for swaps: outgoing children keep painting while they fade but\ntake no taps, are hidden from screen readers and are left out of\nkeyboard focus, so a leaving \"Pay\" button can never be pressed. A\ncontrol that has focus when it starts leaving loses it."
       }
     ],
+    "copyWith": null
+  },
+  "PaymentPageTransitionsBuilder": {
+    "kind": "class",
+    "file": "lib/src/foundation/payment_motion.dart",
+    "doc": "Page transitions that match the kit: the next page fades in and rises\n8 dp (`PaymentMotion.fadeRise`) over `PaymentMotion.enter` (220 ms); going\nback only fades, over `PaymentMotion.exit` (150 ms). Under reduced\nmotion the page changes without moving or fading.\n\nRegister it for the platforms you ship in `ThemeData.pageTransitionsTheme`:\n\n```dart\npageTransitionsTheme: const PageTransitionsTheme(\n  builders: {\n    TargetPlatform.android: PaymentPageTransitionsBuilder(),\n    TargetPlatform.iOS: PaymentPageTransitionsBuilder(),\n  },\n),\n```\n\nIt replaces the iOS back-swipe transition on the platforms it is set for.\nA pop during a push drops the remaining rise of up to 8 dp at once and\nfades out, so going back never rises.",
+    "extends": "PageTransitionsBuilder",
+    "constructors": [
+      {
+        "name": "PaymentPageTransitionsBuilder",
+        "factory": false,
+        "params": [],
+        "doc": ""
+      }
+    ],
+    "getters": [
+      {
+        "name": "transitionDuration",
+        "type": "Duration",
+        "doc": ""
+      },
+      {
+        "name": "reverseTransitionDuration",
+        "type": "Duration",
+        "doc": ""
+      }
+    ],
+    "statics": [],
+    "members": [],
     "copyWith": null
   },
   "StatusTone": {

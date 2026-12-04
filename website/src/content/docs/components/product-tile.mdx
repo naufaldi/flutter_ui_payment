@@ -1,0 +1,66 @@
+---
+title: Product tile
+description: A product in a menu or catalog with media, name, price and how many are already in the order.
+---
+
+import Props from '../../../components/Props.astro';
+
+`PaymentProductTile` shows one product a person can add: a picture or tinted icon, the name, the price and a count badge once some are in the order. Tapping it reports `onPressed`, usually "add one". The host owns the catalog, the order and the prices.
+
+## Usage
+
+```dart
+PaymentProductTile(
+  name: 'Kopi susu',
+  price: const Money.idr(22000),
+  icon: Icons.local_cafe_outlined,
+  tint: const Color(0xFFF3E4D7),
+  quantity: order.quantityOf('kopi-susu'),
+  onPressed: () => order.add('kopi-susu'),
+);
+```
+
+Pass `media`, such as a `PaymentImage`, for a product photo; it wins over `icon` and is clipped to the control radius. Give the tile a bounded width. It sizes its height to its content, and keeps room for the badge even before one is added, so lay a grid out with rows that fit the tallest tile at the current text size rather than a fixed aspect ratio.
+
+## Variants
+
+- **Stacked** (`PaymentProductTileLayout.stacked`, default): media and count on top, name and price below. For grid cells.
+- **Row** (`PaymentProductTileLayout.row`): media, name and price, and count side by side. For phones in landscape and large text, where a grid cell would be too tall.
+- **Disabled**: a null `onPressed`, such as a sold-out item. The tile stays readable in muted text and does not react to a press.
+
+## Which variant when
+
+Use stacked tiles in a grid of two or more columns. Switch to the row layout when the grid would have one column, or when the text scale is large. Use a [record card](/components/record-card/) for a saved record with its own actions, not a product to add.
+
+## States
+
+- **Not in the order** (`quantity: 0`): plain outline, no badge.
+- **In the order**: an accent outline fades in over the tile and a count badge enters with `PaymentMotion.fadeScale`. The outline is painted over the tile, so nothing moves.
+- **Pressed**: the tile scales to `PaymentMotion.surfacePressedScale` (0.98) while held.
+- **Disabled**: muted text, a muted outline and badge if some are already in the order, no press feedback, semantics report it disabled.
+
+Under reduced motion all of these change at once.
+
+## Do and don't
+
+**Do** keep one action per tile and use a [quantity stepper](/components/quantity-stepper/) in the order for changing counts.
+
+**Don't** put buttons inside the tile, or wrap it in another tap handler.
+
+## Content guidelines
+
+Use the product name as people say it at the counter. Keep the price the current price; don't add discounts or notes into the name. A name longer than `nameMaxLines` (default 2) ends with an ellipsis.
+
+## Accessibility
+
+The whole tile is one button. Its spoken label is the name, the spoken price and, when the count is above zero, "2 in order". The media is decorative. The tile is at least 48 dp tall and shows the keyboard focus ring.
+
+## API
+
+<Props names={["PaymentProductTile", "PaymentProductTileLayout"]} />
+
+## See also
+
+- [Quantity stepper](/components/quantity-stepper/) for the order lines.
+- [Motion](/foundations/motion/) for `PaymentPressScale.surface` on your own cards.
+- In the example app gallery, open **Point of sale** to add items and see the badge and outline change.
