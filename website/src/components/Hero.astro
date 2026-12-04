@@ -5,6 +5,7 @@
 // large real capture for success, pending, unknown or a changed total.
 // Button styles (.fup-btn) live in hairline.css, shared with Cta.astro.
 import StateSwitcher from './StateSwitcher.astro';
+import { PACKAGE_VERSION } from '../consts';
 
 const { data } = Astro.locals.starlightRoute.entry;
 const hero = data.hero!;
@@ -13,7 +14,7 @@ const [primary, ...secondary] = hero.actions;
 
 <div class="fup-hero">
   <div class="fup-hero-copy">
-    <p class="fup-eyebrow">Flutter package · rakit_ui 0.9.0 · MIT</p>
+    <p class="fup-eyebrow">Flutter package · rakit_ui {PACKAGE_VERSION} · MIT</p>
     <h1 id="_top" data-page-title set:html={hero.title} />
     {hero.tagline && <p class="fup-lede" set:html={hero.tagline} />}
     <div class="fup-actions">
