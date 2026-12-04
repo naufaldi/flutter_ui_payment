@@ -32,24 +32,31 @@ class QuoteLine {
 
 /// A priced snapshot from the host. The UI renders [total] as given and never
 /// recomputes it; consistency is the host's responsibility.
+///
+/// A server quote carries an [id] and an [expiresAt]. A local cart, such as a
+/// cash sale at a counter, has neither: leave them out rather than inventing
+/// an id or a far-future expiry.
 @immutable
 class PaymentQuote {
   const PaymentQuote({
-    required this.id,
+    this.id,
     required this.revision,
     required this.lines,
     required this.total,
-    required this.expiresAt,
+    this.expiresAt,
     this.methodId,
   });
 
-  final String id;
+  /// The host's quote id, or null for a local cart that has none.
+  final String? id;
   final int revision;
 
   /// Items, fees, discounts and taxes in display order. Fees are always shown.
   final List<QuoteLine> lines;
   final Money total;
-  final DateTime expiresAt;
+
+  /// When the quoted terms stop being valid, or null when they never expire.
+  final DateTime? expiresAt;
 
   /// The payment method this quote was priced for, if method-specific.
   final String? methodId;
@@ -59,7 +66,11 @@ class PaymentQuote {
   Iterable<QuoteLine> get adjustments =>
       lines.where((l) => l.kind != QuoteLineKind.item);
 
-  bool isExpiredAt(DateTime now) => !now.isBefore(expiresAt);
+  /// Always false for a quote without [expiresAt].
+  bool isExpiredAt(DateTime now) {
+    final expiry = expiresAt;
+    return expiry != null && !now.isBefore(expiry);
+  }
 
   /// True when the customer-visible terms differ, so prior consent no longer
   /// covers this quote.

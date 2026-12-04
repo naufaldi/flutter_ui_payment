@@ -155,7 +155,7 @@ class _HostCheckoutJourneyState extends State<HostCheckoutJourney> {
     final order = widget.order;
     final attempt = PaymentAttempt(
       attemptId: widget.newAttemptId(),
-      quoteId: order.quote.id,
+      quoteId: order.quote.id!,
       quoteRevision: order.quote.revision,
       methodId: order.selectedMethodId!,
       submission: SubmissionState.sending,

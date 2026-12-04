@@ -904,7 +904,7 @@ class DemoCoordinator extends ChangeNotifier {
     host.recovery.save(account, attemptId);
     attempt = PaymentAttempt(
       attemptId: attemptId,
-      quoteId: q.id,
+      quoteId: q.id!,
       quoteRevision: q.revision,
       methodId: method.id,
       submission: SubmissionState.sending,

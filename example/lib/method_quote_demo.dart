@@ -202,7 +202,7 @@ class _MethodQuoteDemoState extends State<MethodQuoteDemo> {
             key: ValueKey('done-$generation'),
             attempt: PaymentAttempt(
               attemptId: 'PAY-DEMO-218',
-              quoteId: quote!.id,
+              quoteId: quote!.id!,
               quoteRevision: quote!.revision,
               methodId: quote!.methodId!,
               submission: SubmissionState.accepted,

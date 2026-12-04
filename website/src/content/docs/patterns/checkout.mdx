@@ -109,6 +109,15 @@ Inside a `ListView` or `SingleChildScrollView` the height is unbounded, and the 
 - After a re-quote, `PaymentSummary` shows a warning [banner](/components/banner/) that states old → new ("Was Rp102.500, now Rp104.000"). It has no close button while the payment is open, so the only cue that the total changed cannot be hidden before paying.
 - `AuthorizationPrompt` never receives a PIN, OTP or biometric result. Your SDK runs the challenge; you set the `AuthorizationPhase`. Canceled and failed have different copy, and neither is shown as a payment.
 - `PaymentActionBar` pins the main action, with an optional total. On a phone in landscape it adds the side safe-area insets to its 16 dp gutters, the way a body in a `SafeArea` with 16 dp padding does, so the bar's content edges match the body's (#88). While `updating` is true it says "Updating total…"; disable the action yourself. When the summary above already shows the total, leave `total` out and show the update on the button (`busy` with a `busyLabel`), so the total isn't on the screen three times.
+- **Local carts.** A cart priced on the device, such as a cash sale at a counter, has no server quote id and no expiry. Leave `id` and `expiresAt` out of `PaymentQuote` instead of inventing them; `isExpiredAt` is always false without an expiry.
+
+  ```dart
+  final cart = PaymentQuote(
+    revision: cartRevision, // bump it when the cart changes
+    lines: [for (final l in cartLines) QuoteLine(label: l.name, amount: l.price)],
+    total: cartTotal, // your app's total; the summary never adds it up
+  );
+  ```
 - For free-form amounts, such as a top-up, use [`PaymentCurrencyField`](/components/currency-field/).
 - `BalanceCard` never compares the balance with the total, and `PromoCodeInput` never computes a discount. A discount reaches the price only as a new host quote with a `QuoteLineKind.discount` line.
 

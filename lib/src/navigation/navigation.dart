@@ -268,6 +268,15 @@ class _NavTile extends StatelessWidget {
 /// The drawer closes with the scrim, Back or Escape, and focus returns to
 /// the menu button afterwards. While closed, its items are not in the tree,
 /// so Tab never lands on something off-screen.
+///
+/// With the sidebar showing, [appBarPlacement] can move the app bar into the
+/// content column, so the sidebar runs full height, or drop it. Below the
+/// [breakpoint] the app bar always stays, because it holds the menu button.
+///
+/// [splitBreakpoint] sets, separately from [breakpoint], the window width at
+/// which the body should place panes side by side. The shell lays nothing
+/// out with it; the body reads it, with the sidebar state, from
+/// [AdaptiveNavShell.layoutOf].
 class AdaptiveNavShell extends StatefulWidget {
   const AdaptiveNavShell({
     super.key,
@@ -281,7 +290,13 @@ class AdaptiveNavShell extends StatefulWidget {
     this.sidebarFooter,
     this.breakpoint = 840,
     this.sidebarWidth = 280,
+    this.appBarPlacement = AdaptiveNavAppBarPlacement.full,
+    this.splitBreakpoint,
   });
+
+  /// The layout of the nearest [AdaptiveNavShell], or null outside one.
+  static AdaptiveNavLayout? layoutOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_AdaptiveNavScope>()?.layout;
 
   final Widget title;
   final List<PaymentNavSection> sections;
@@ -294,8 +309,63 @@ class AdaptiveNavShell extends StatefulWidget {
   final double breakpoint;
   final double sidebarWidth;
 
+  /// Where the app bar goes while the sidebar shows. Defaults to across the
+  /// whole window, above the sidebar.
+  final AdaptiveNavAppBarPlacement appBarPlacement;
+
+  /// Window width at which [AdaptiveNavLayout.split] turns true. Defaults to
+  /// [breakpoint]. A smaller value lets an upright tablet keep the drawer and
+  /// still show two panes.
+  final double? splitBreakpoint;
+
   @override
   State<AdaptiveNavShell> createState() => _AdaptiveNavShellState();
+}
+
+/// Where [AdaptiveNavShell] puts its app bar while the sidebar shows.
+enum AdaptiveNavAppBarPlacement {
+  /// Across the whole window, above the sidebar.
+  full,
+
+  /// At the top of the content column, beside a full-height sidebar.
+  content,
+
+  /// No app bar; the body owns its top edge, including the status bar inset
+  /// and the status bar icon style (an `AnnotatedRegion<SystemUiOverlayStyle>`
+  /// in the body sets it, as an app bar would).
+  none,
+}
+
+/// What [AdaptiveNavShell] is showing at the current window width.
+@immutable
+class AdaptiveNavLayout {
+  const AdaptiveNavLayout({required this.sidebar, required this.split});
+
+  /// The permanent sidebar shows; below the breakpoint it is a drawer.
+  final bool sidebar;
+
+  /// The window is at least [AdaptiveNavShell.splitBreakpoint] wide, so the
+  /// body has room for panes side by side.
+  final bool split;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AdaptiveNavLayout &&
+      other.sidebar == sidebar &&
+      other.split == split;
+
+  @override
+  int get hashCode => Object.hash(sidebar, split);
+}
+
+class _AdaptiveNavScope extends InheritedWidget {
+  const _AdaptiveNavScope({required this.layout, required super.child});
+
+  final AdaptiveNavLayout layout;
+
+  @override
+  bool updateShouldNotify(_AdaptiveNavScope oldWidget) =>
+      layout != oldWidget.layout;
 }
 
 class _AdaptiveNavShellState extends State<AdaptiveNavShell> {
@@ -317,7 +387,16 @@ class _AdaptiveNavShellState extends State<AdaptiveNavShell> {
   Widget build(BuildContext context) {
     final l10n = PaymentLocalizations.of(context);
     final theme = PaymentTheme.of(context);
-    final wide = MediaQuery.sizeOf(context).width >= widget.breakpoint;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= widget.breakpoint;
+    final layout = AdaptiveNavLayout(
+      sidebar: wide,
+      split: width >= (widget.splitBreakpoint ?? widget.breakpoint),
+    );
+    final placement = wide
+        ? widget.appBarPlacement
+        : AdaptiveNavAppBarPlacement.full;
     NavSidebar sidebar({required bool fromDrawer}) => NavSidebar(
       sections: widget.sections,
       selectedId: widget.selectedId,
@@ -325,24 +404,24 @@ class _AdaptiveNavShellState extends State<AdaptiveNavShell> {
       header: widget.sidebarHeader,
       footer: widget.sidebarFooter,
     );
+    final appBar = AppBar(
+      automaticallyImplyLeading: false,
+      leading: wide
+          ? null
+          : PaymentIconButton(
+              focusNode: _menuFocus,
+              icon: Icons.menu,
+              tooltip: l10n.openNavigation,
+              onPressed: () => _scaffold.currentState?.openDrawer(),
+            ),
+      title: widget.title,
+      // A row of actions: a quiet button keeps its centred label (#65).
+      actions: [for (final a in widget.actions) TextActionEdge.none(child: a)],
+    );
+    final body = _AdaptiveNavScope(layout: layout, child: widget.body);
     return Scaffold(
       key: _scaffold,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: wide
-            ? null
-            : PaymentIconButton(
-                focusNode: _menuFocus,
-                icon: Icons.menu,
-                tooltip: l10n.openNavigation,
-                onPressed: () => _scaffold.currentState?.openDrawer(),
-              ),
-        title: widget.title,
-        // A row of actions: a quiet button keeps its centred label (#65).
-        actions: [
-          for (final a in widget.actions) TextActionEdge.none(child: a),
-        ],
-      ),
+      appBar: placement == AdaptiveNavAppBarPlacement.full ? appBar : null,
       drawer: wide
           ? null
           : Drawer(
@@ -359,13 +438,39 @@ class _AdaptiveNavShellState extends State<AdaptiveNavShell> {
               children: [
                 SizedBox(
                   width: widget.sidebarWidth,
-                  child: sidebar(fromDrawer: false),
+                  // Without the shell's app bar above it, the sidebar meets
+                  // the status bar and the notch itself.
+                  child: placement == AdaptiveNavAppBarPlacement.full
+                      ? sidebar(fromDrawer: false)
+                      : SafeArea(
+                          // Only the edge the sidebar touches; its inner
+                          // edge meets the divider, not the screen.
+                          left: !rtl,
+                          right: rtl,
+                          child: sidebar(fromDrawer: false),
+                        ),
                 ),
                 VerticalDivider(width: 1, color: theme.outline),
-                Expanded(child: widget.body),
+                Expanded(
+                  child: placement == AdaptiveNavAppBarPlacement.content
+                      ? Column(
+                          children: [
+                            appBar,
+                            // The app bar already took the top inset.
+                            Expanded(
+                              child: MediaQuery.removePadding(
+                                context: context,
+                                removeTop: true,
+                                child: body,
+                              ),
+                            ),
+                          ],
+                        )
+                      : body,
+                ),
               ],
             )
-          : widget.body,
+          : body,
     );
   }
 }
