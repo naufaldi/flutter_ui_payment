@@ -50,6 +50,11 @@ The kit animates presses, status changes and step transitions. Durations stay un
     "dont": "Never full-width buttons or rows."
   },
   {
+    "token": "surfacePressedScale",
+    "use": "Cards and tiles held (0.98).",
+    "dont": "Never full-width buttons or rows."
+  },
+  {
     "token": "easeOut",
     "use": "Entering or response.",
     "dont": "Use only for this role."
@@ -154,6 +159,32 @@ MaterialApp(
 
 Sheets, wide confirm dialogs and toasts follow the kit tokens and reduced motion. Some embedded SDK animations keep their platform behavior: checkbox and switch transitions, ink effects, pressed-highlight fade, floating input labels, slider thumbs and the phone drawer panel. Android's "Remove animations" compresses those transitions. On iOS, use the `MediaQuery` adaptation above to pass the platform setting to SDK widgets that read it.
 
+## Motion widgets
+
+Three widgets put the tokens on your own surfaces. Each one turns off under reduced motion.
+
+| Widget | Motion | Use for | Don't |
+| --- | --- | --- | --- |
+| `PaymentPressScale` | Scale to `pressedScale` (0.96) while held, over `press` on `easeOut`; a drag past the touch slop releases it | Compact custom controls | Full-width buttons or rows |
+| `PaymentPressScale.surface` | The same, to `surfacePressedScale` (0.98) | Cards and tiles narrower than the screen, such as a product tile | Full-width slabs |
+| `PaymentEnterOnce` | `fadeRise` once, over `enter`, the first time the row is built; kept alive in lazy lists so it never replays | A row the person just caused to appear, such as a new order line | Rows already there when the screen opens (pass `play: false`) |
+| `PaymentPageTransitionsBuilder` | `fadeRise` in over 220 ms; going back fades only, over 150 ms | Pushed pages that should match the kit's step motion | Replacing the iOS back swipe where you rely on it |
+
+`PaymentPressScale` only draws the feedback; put an `InkWell` or a button inside it for the tap. Register the page builder for the platforms you ship:
+
+```dart
+ThemeData(
+  pageTransitionsTheme: const PageTransitionsTheme(
+    builders: {
+      TargetPlatform.android: PaymentPageTransitionsBuilder(),
+      TargetPlatform.iOS: PaymentPageTransitionsBuilder(),
+    },
+  ),
+);
+```
+
+Under reduced motion the page changes with no fade or rise. The route still takes its 220 ms before the old page is removed, because a route's duration can't read the current context.
+
 ## Rules the kit follows
 
 - Compact swaps fade and scale in from 0.95, never from nothing. Full-width content fades only, and its height eases.
@@ -172,7 +203,7 @@ Sheets, wide confirm dialogs and toasts follow the kit tokens and reduced motion
 
 ## API
 
-<Props names={['PaymentMotion']} />
+<Props names={['PaymentMotion', 'PaymentPressScale', 'PaymentEnterOnce', 'PaymentPageTransitionsBuilder']} />
 
 ## See also
 

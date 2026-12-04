@@ -1,0 +1,588 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rakit_ui/rakit_ui.dart';
+
+import 'helpers/reduced_motion.dart';
+
+Widget app(Widget child, {double width = 360, double scale = 1}) => MaterialApp(
+  localizationsDelegates: const [PaymentLocalizations.delegate],
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+    child: child!,
+  ),
+  home: Scaffold(
+    body: Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(width: width, child: child),
+    ),
+  ),
+);
+
+double _scaleOf(WidgetTester tester, Finder of) => tester
+    .widget<AnimatedScale>(
+      find.descendant(of: of, matching: find.byType(AnimatedScale)).first,
+    )
+    .scale;
+
+void main() {
+  group('PaymentProductTile', () {
+    testWidgets('adds on tap, shows and speaks the count', (tester) async {
+      final semantics = tester.ensureSemantics();
+      var quantity = 0;
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) => app(
+            PaymentProductTile(
+              name: 'Latte',
+              price: const Money.idr(28000),
+              icon: Icons.local_cafe_outlined,
+              quantity: quantity,
+              onPressed: () => setState(() => quantity++),
+            ),
+          ),
+        ),
+      );
+      expect(
+        find.descendant(
+          of: find.byType(AnimatedSwitcher),
+          matching: find.text('1'),
+        ),
+        findsNothing,
+      );
+      expect(
+        tester.getSemantics(find.byType(PaymentProductTile)),
+        isSemantics(
+          label:
+              'Latte, ${const MoneyFormat('en').spoken(const Money.idr(28000))}',
+          isButton: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      await tester.tap(find.byType(PaymentProductTile));
+      await tester.pumpAndSettle();
+      expect(quantity, 1);
+      expect(
+        find.descendant(
+          of: find.byType(AnimatedSwitcher),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSemantics(find.byType(PaymentProductTile)).label,
+        endsWith(', 1 in order'),
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('a null onPressed disables the tile', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        app(
+          const PaymentProductTile(
+            name: 'Sold out cake',
+            price: Money.idr(30000),
+            onPressed: null,
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.byType(PaymentProductTile)),
+        isSemantics(isButton: true, isEnabled: false),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(PaymentProductTile)),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(_scaleOf(tester, find.byType(PaymentProductTile)), 1);
+      await gesture.up();
+      semantics.dispose();
+    });
+
+    for (final icon in [null, Icons.local_cafe_outlined]) {
+      testWidgets(
+        'the first add never moves the layout (icon: ${icon != null})',
+        (tester) async {
+          Future<double> height(int quantity) async {
+            await tester.pumpWidget(
+              app(
+                PaymentProductTile(
+                  name: 'Latte',
+                  price: const Money.idr(28000),
+                  icon: icon,
+                  quantity: quantity,
+                  onPressed: () {},
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            return tester.getSize(find.byType(PaymentProductTile)).height;
+          }
+
+          expect(await height(1), await height(0));
+        },
+      );
+    }
+
+    for (final layout in PaymentProductTileLayout.values) {
+      testWidgets('fits 320 dp at 200% text (${layout.name})', (tester) async {
+        await tester.pumpWidget(
+          app(
+            PaymentProductTile(
+              name: 'Es kopi susu gula aren dengan extra shot',
+              price: const Money.idr(1250000),
+              icon: Icons.local_cafe_outlined,
+              quantity: 12,
+              layout: layout,
+              onPressed: () {},
+            ),
+            width: 320,
+            scale: 2,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getSize(find.byType(PaymentProductTile)).height,
+          greaterThanOrEqualTo(48),
+        );
+      });
+    }
+  });
+
+  group('press, enter and page motion', () {
+    testWidgets('a surface press scales to 0.98 and springs back', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app(
+          const PaymentPressScale.surface(
+            child: SizedBox.square(dimension: 160, child: Text('Tile')),
+          ),
+        ),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Tile')),
+      );
+      await tester.pump();
+      expect(_scaleOf(tester, find.byType(PaymentPressScale)), 0.98);
+      await gesture.up();
+      await tester.pump();
+      expect(_scaleOf(tester, find.byType(PaymentPressScale)), 1);
+    });
+
+    testWidgets('the compact press keeps its 0.96 default', (tester) async {
+      await tester.pumpWidget(
+        app(
+          const PaymentPressScale(
+            child: ColoredBox(
+              color: Colors.white,
+              child: SizedBox.square(dimension: 48),
+            ),
+          ),
+        ),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(PaymentPressScale)),
+      );
+      await tester.pump();
+      expect(_scaleOf(tester, find.byType(PaymentPressScale)), 0.96);
+      await gesture.up();
+    });
+
+    testWidgets('enter once rises in over 220 ms and does not replay', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app(
+          SizedBox(
+            height: 300,
+            child: ListView(
+              children: [
+                const PaymentEnterOnce(child: Text('New line')),
+                const SizedBox(height: 2000),
+                const Text('End'),
+              ],
+            ),
+          ),
+        ),
+      );
+      double opacity() => tester
+          .widget<FadeTransition>(
+            find
+                .ancestor(
+                  of: find.text('New line'),
+                  matching: find.byType(FadeTransition),
+                )
+                .first,
+          )
+          .opacity
+          .value;
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(opacity(), inExclusiveRange(0, 1));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(opacity(), 1);
+      await tester.scrollUntilVisible(find.text('End'), 500);
+      await tester.scrollUntilVisible(find.text('New line'), -500);
+      await tester.pump();
+      expect(opacity(), 1);
+    });
+
+    testWidgets('play: false shows the row at rest', (tester) async {
+      await tester.pumpWidget(
+        app(const PaymentEnterOnce(play: false, child: Text('Existing'))),
+      );
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('page transition fades and rises in, then fades back', (
+      tester,
+    ) async {
+      final key = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: key,
+          theme: ThemeData(
+            pageTransitionsTheme: const PageTransitionsTheme(
+              builders: {
+                TargetPlatform.android: PaymentPageTransitionsBuilder(),
+              },
+            ),
+          ),
+          home: const Text('Home'),
+        ),
+      );
+      final push = key.currentState!.push(
+        MaterialPageRoute<void>(builder: (_) => const Text('Next')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      final mid = tester.getTopLeft(find.text('Next')).dy;
+      expect(mid, greaterThan(0));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.getTopLeft(find.text('Next')).dy, 0);
+      key.currentState!.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      // Going back fades only: no rise.
+      expect(tester.getTopLeft(find.text('Next')).dy, 0);
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(find.text('Next'), findsNothing);
+      await push;
+    });
+
+    for (final setup in ReducedMotion.values) {
+      testWidgets('nothing moves under reduced motion (${setup.name})', (
+        tester,
+      ) async {
+        final key = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(
+          setup.apply(
+            tester,
+            MaterialApp(
+              navigatorKey: key,
+              theme: ThemeData(
+                pageTransitionsTheme: const PageTransitionsTheme(
+                  builders: {
+                    TargetPlatform.android: PaymentPageTransitionsBuilder(),
+                  },
+                ),
+              ),
+              home: const Column(
+                children: [
+                  PaymentEnterOnce(child: Text('Line')),
+                  PaymentPressScale.surface(
+                    child: SizedBox.square(dimension: 160),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.hasRunningAnimations, isFalse);
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byType(PaymentPressScale)),
+        );
+        await tester.pump();
+        expect(_scaleOf(tester, find.byType(PaymentPressScale)), 1);
+        await gesture.up();
+        final push = key.currentState!.push(
+          MaterialPageRoute<void>(builder: (_) => const Text('Next')),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 40));
+        expect(tester.getTopLeft(find.text('Next')).dy, 0);
+        expect(
+          find.ancestor(
+            of: find.text('Next'),
+            matching: find.byWidgetPredicate(
+              (w) => w is FadeTransition && w.opacity.value < 1,
+            ),
+          ),
+          findsNothing,
+        );
+        await tester.pumpAndSettle();
+        key.currentState!.pop();
+        await tester.pumpAndSettle();
+        await push;
+      });
+    }
+  });
+
+  group('PaymentAmountChoice', () {
+    const options = [
+      PaymentAmountOption(Money.idr(46000), label: 'Exact'),
+      PaymentAmountOption(Money.idr(50000)),
+      PaymentAmountOption(Money.idr(100000)),
+      PaymentAmountOption(Money.idr(200000)),
+    ];
+
+    for (final (width, scale) in [(320.0, 2.0), (360.0, 1.0), (1280.0, 1.0)]) {
+      testWidgets('keeps the given order at $width dp, ${scale}x text', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          app(
+            PaymentAmountChoice(
+              options: options,
+              selected: options[2],
+              onSelected: (_) {},
+            ),
+            width: width,
+            scale: scale,
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        final labels = [
+          for (final o in options)
+            o.label ?? const MoneyFormat('en').format(o.amount),
+        ];
+        Rect rect(String label) => tester.getRect(
+          find.ancestor(
+            of: find.text(label),
+            matching: find.byType(AnimatedContainer),
+          ),
+        );
+        for (var i = 1; i < labels.length; i++) {
+          final before = rect(labels[i - 1]);
+          final after = rect(labels[i]);
+          final sameRow = (after.top - before.top).abs() < 1;
+          expect(
+            sameRow ? after.left > before.right : after.top > before.top,
+            isTrue,
+            reason: '${labels[i]} follows ${labels[i - 1]}',
+          );
+          expect(after.width, closeTo(before.width, 0.01));
+          expect(
+            tester.getSize(find.text(labels[i])).height,
+            closeTo(tester.getSize(find.text(labels[0])).height, 0.01),
+            reason: 'every label keeps one line',
+          );
+          expect(after.height, greaterThanOrEqualTo(48));
+        }
+      });
+    }
+
+    testWidgets('one option is checked and taps report the option', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      PaymentAmountOption? selected = options[1];
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) => app(
+            PaymentAmountChoice(
+              options: options,
+              selected: selected,
+              onSelected: (m) => setState(() => selected = m),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Exact'));
+      await tester.pumpAndSettle();
+      expect(selected, options[0]);
+      expect(selected!.amount, const Money.idr(46000));
+      final spoken = const MoneyFormat('en').spoken(const Money.idr(46000));
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Exact, $spoken')),
+        isSemantics(
+          isButton: true,
+          isInMutuallyExclusiveGroup: true,
+
+          isChecked: true,
+        ),
+      );
+      expect(
+        tester.getSemantics(
+          find.bySemanticsLabel(
+            const MoneyFormat('en').spoken(const Money.idr(50000)),
+          ),
+        ),
+        isSemantics(isChecked: false),
+      );
+      semantics.dispose();
+    });
+  });
+
+  testWidgets('a locked amount choice still shows the chosen amount', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(
+        // An actual const call: the constructor must stay const-capable.
+        const PaymentAmountChoice(
+          options: [
+            PaymentAmountOption(Money.idr(50000)),
+            PaymentAmountOption(Money.idr(100000)),
+          ],
+          selected: PaymentAmountOption(Money.idr(50000)),
+          onSelected: null,
+        ),
+      ),
+    );
+    Decoration? ring(String label) => tester
+        .widget<AnimatedContainer>(
+          find
+              .ancestor(
+                of: find.text(label),
+                matching: find.byType(AnimatedContainer),
+              )
+              .first,
+        )
+        .foregroundDecoration;
+    Color? ink(String label) =>
+        tester.widget<Text>(find.text(label)).style?.color;
+    expect(ring('Rp50,000'), isNotNull);
+    expect(ring('Rp100,000'), isNull);
+    expect(ink('Rp50,000'), isNot(ink('Rp100,000')));
+  });
+
+  testWidgets('an exact total equal to a preset is still a single choice', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    const exact = PaymentAmountOption(Money.idr(50000), label: 'Exact');
+    const round = PaymentAmountOption(Money.idr(50000));
+    PaymentAmountOption? selected = exact;
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => app(
+          PaymentAmountChoice(
+            options: const [exact, round],
+            selected: selected,
+            onSelected: (o) => setState(() => selected = o),
+          ),
+        ),
+      ),
+    );
+    final spoken = const MoneyFormat('en').spoken(const Money.idr(50000));
+    void expectChecked({required bool exactChecked}) {
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Exact, $spoken')),
+        isSemantics(isChecked: exactChecked),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(spoken)),
+        isSemantics(isChecked: !exactChecked),
+      );
+    }
+
+    expectChecked(exactChecked: true);
+    await tester.tap(find.text('Rp50,000'));
+    await tester.pumpAndSettle();
+    expect(selected, round);
+    expectChecked(exactChecked: false);
+    semantics.dispose();
+  });
+
+  group('PaymentQuantityStepper', () {
+    Future<List<int>> pumpStepper(
+      WidgetTester tester, {
+      required int value,
+      int? max,
+      VoidCallback? onRemove,
+    }) async {
+      final changes = <int>[];
+      await tester.pumpWidget(
+        app(
+          PaymentQuantityStepper(
+            value: value,
+            itemLabel: 'Latte',
+            max: max,
+            onRemove: onRemove,
+            onChanged: changes.add,
+          ),
+        ),
+      );
+      return changes;
+    }
+
+    testWidgets('steps within min and max with 48 dp targets', (tester) async {
+      var changes = await pumpStepper(tester, value: 1, max: 2);
+      expect(
+        tester
+            .widget<PaymentIconButton>(
+              find.widgetWithIcon(PaymentIconButton, Icons.remove),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.byTooltip('Add one Latte'));
+      expect(changes, [2]);
+      for (final button in find.byType(IconButton).evaluate()) {
+        final size = tester.getSize(find.byWidget(button.widget));
+        expect(size.width, greaterThanOrEqualTo(48));
+        expect(size.height, greaterThanOrEqualTo(48));
+      }
+      changes = await pumpStepper(tester, value: 2, max: 2);
+      expect(
+        tester
+            .widget<PaymentIconButton>(
+              find.widgetWithIcon(PaymentIconButton, Icons.add),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.byTooltip('Decrease Latte'));
+      expect(changes, [1]);
+    });
+
+    testWidgets('turns minus into remove at the minimum', (tester) async {
+      final semantics = tester.ensureSemantics();
+      var removed = false;
+      await pumpStepper(tester, value: 1, onRemove: () => removed = true);
+      expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+      await tester.tap(find.byTooltip('Remove Latte'));
+      expect(removed, isTrue);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Latte quantity 1')),
+        isSemantics(isLiveRegion: true),
+      );
+      semantics.dispose();
+    });
+  });
+
+  testWidgets('sync badge speaks the full state under a short label', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      app(
+        const Column(
+          children: [
+            PaymentSyncBadge(PaymentSyncState.savedOnDevice, label: 'Offline'),
+            PaymentSyncBadge(PaymentSyncState.needsAttention),
+          ],
+        ),
+      ),
+    );
+    expect(find.text('Offline'), findsOneWidget);
+    expect(find.bySemanticsLabel('Saved on device'), findsOneWidget);
+    expect(find.text('Sync failed'), findsOneWidget);
+    expect(find.byIcon(Icons.sync_problem), findsOneWidget);
+    semantics.dispose();
+  });
+}

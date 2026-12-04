@@ -83,6 +83,7 @@ void main() {
                 'sheetEnter': motion.sheetEnter.inMilliseconds,
                 'sheetExit': motion.sheetExit.inMilliseconds,
                 'pressedScale': motion.pressedScale,
+                'surfacePressedScale': motion.surfacePressedScale,
                 for (final entry in curves.entries)
                   entry.key: [
                     (entry.value as Cubic).a,

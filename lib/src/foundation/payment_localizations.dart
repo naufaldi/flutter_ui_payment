@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../commerce/commerce.dart' show PaymentSyncState;
 import '../content/data_table.dart';
 import '../content/task_list.dart';
 import '../forms/date_range_picker.dart';
@@ -1044,6 +1045,31 @@ class PaymentLocalizations {
 
   /// Sign-in heading over what the connecting app can never do (D61).
   String get signInCannot => _k('It can never', 'Aplikasi ini tidak bisa');
+
+  /// Spoken quantity of an item already in an order (product tile badge).
+  String quantityInOrder(int quantity) =>
+      _k('$quantity in order', '$quantity di pesanan');
+
+  /// Spoken quantity stepper value.
+  String quantityValue(String item, int quantity) =>
+      _k('$item quantity $quantity', 'Jumlah $item $quantity');
+
+  /// Quantity stepper decrease action.
+  String decreaseQuantity(String item) => _k('Decrease $item', 'Kurangi $item');
+
+  /// Quantity stepper increase action.
+  String increaseQuantity(String item) => _k('Add one $item', 'Tambah $item');
+
+  /// Full label of a record's sync state.
+  String syncState(PaymentSyncState state) => switch (state) {
+    PaymentSyncState.savedOnDevice => _k(
+      'Saved on device',
+      'Tersimpan di perangkat',
+    ),
+    PaymentSyncState.syncing => _k('Syncing', 'Menyinkronkan'),
+    PaymentSyncState.synced => _k('Synced', 'Tersinkron'),
+    PaymentSyncState.needsAttention => _k('Sync failed', 'Gagal sinkron'),
+  };
 
   /// Short status label shared by transaction rows and details.
   String paymentStatusShort(PaymentStatus? status) => switch (status) {

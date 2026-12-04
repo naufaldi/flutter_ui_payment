@@ -359,4 +359,38 @@ void main() {
     expect(count(const Color(0xFFFFFFFF)), 0);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('point-of-sale gallery adds a product as an order line', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(720, 1280);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final app = await launch(tester);
+    app.selectTab(2);
+    await settle(tester);
+    await openGalleryPage(tester, 'Point of sale');
+    final tile = find.byKey(const ValueKey('tile-kopi'));
+    await revealGalleryTarget(tester, tile);
+    await tester.tap(tile);
+    await settle(tester);
+    await tester.tap(tile);
+    await settle(tester);
+    final line = find.byKey(const ValueKey('line-kopi'));
+    await revealGalleryTarget(tester, line);
+    expect(
+      tester
+          .widget<PaymentQuantityStepper>(
+            find.descendant(
+              of: line,
+              matching: find.byType(PaymentQuantityStepper),
+            ),
+          )
+          .value,
+      2,
+    );
+    expect(tester.widget<PaymentProductTile>(tile).quantity, 2);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

@@ -116,23 +116,35 @@ class FocusRingPainter extends CustomPainter {
       old.color != color || old.radius != radius;
 }
 
-/// Press feedback for compact controls: the control shrinks to
-/// [PaymentMotion.pressedScale] while held and springs back on release.
+/// Press feedback: the child shrinks while held and springs back on release,
+/// over [PaymentMotion.press] on [PaymentMotion.easeOut]. A drag beyond the
+/// touch slop releases it. Nothing scales under reduced motion.
 ///
-/// Only for small targets such as icon and link buttons. Full-width buttons
-/// and rows keep Material's pressed layer instead, because scaling a wide
-/// slab moves its edges by several pixels and reads as a lurch.
+/// The default constructor is for small targets such as icon and link
+/// buttons ([PaymentMotion.pressedScale]). [PaymentPressScale.surface] is for
+/// cards and tiles that are not full width ([PaymentMotion.surfacePressedScale]).
+/// Full-width buttons and rows keep Material's pressed layer instead, because
+/// scaling a wide slab moves its edges by several pixels and reads as a lurch.
+///
+/// It only draws the feedback: put the tap handler (an `InkWell` or a
+/// button) inside it.
 class PaymentPressScale extends StatefulWidget {
-  const PaymentPressScale({
+  const PaymentPressScale({super.key, required this.child, this.enabled = true})
+    : _surface = false;
+
+  /// Press feedback for a card or tile.
+  const PaymentPressScale.surface({
     super.key,
     required this.child,
     this.enabled = true,
-  });
+  }) : _surface = true;
 
   final Widget child;
 
   /// A disabled control does not react to a press.
   final bool enabled;
+
+  final bool _surface;
 
   @override
   State<PaymentPressScale> createState() => _PaymentPressScaleState();
@@ -176,7 +188,11 @@ class _PaymentPressScaleState extends State<PaymentPressScale> {
       onPointerUp: _release,
       onPointerCancel: _release,
       child: AnimatedScale(
-        scale: _pressed ? motion.pressedScale : 1,
+        scale: !_pressed
+            ? 1
+            : widget._surface
+            ? motion.surfacePressedScale
+            : motion.pressedScale,
         duration: motion.press,
         curve: PaymentMotion.easeOut,
         child: widget.child,

@@ -1,0 +1,610 @@
+import 'package:flutter/material.dart';
+
+import '../controls/actions.dart';
+import '../foundation/focus_ring.dart';
+import '../foundation/money.dart';
+import '../foundation/payment_localizations.dart';
+import '../foundation/payment_motion.dart';
+import '../foundation/payment_theme.dart';
+import '../foundation/payment_tokens.dart';
+import '../foundation/payment_type.dart';
+import '../foundation/primitives.dart';
+
+/// Where a record stands between this device and the host's server.
+///
+/// The host decides the state; the kit only names and draws it.
+enum PaymentSyncState {
+  /// Kept on this device only, waiting to upload.
+  savedOnDevice,
+
+  /// Uploading now.
+  syncing,
+
+  /// Stored on the server.
+  synced,
+
+  /// The upload failed and needs the person or the host to act.
+  needsAttention,
+}
+
+/// A [PaymentBadge] for a [PaymentSyncState], with a fixed tone and icon for
+/// each state so every screen says the same thing the same way.
+///
+/// [label] shows a shorter text, such as "Offline" on a narrow app bar; the
+/// full state is always the spoken label.
+class PaymentSyncBadge extends StatelessWidget {
+  const PaymentSyncBadge(this.state, {super.key, this.label});
+
+  final PaymentSyncState state;
+
+  /// Short visible text. Defaults to the full state label.
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final full = PaymentLocalizations.of(context).syncState(state);
+    final (tone, icon) = switch (state) {
+      PaymentSyncState.savedOnDevice => (
+        StatusTone.warning,
+        Icons.phone_android,
+      ),
+      PaymentSyncState.syncing => (StatusTone.info, Icons.sync),
+      PaymentSyncState.synced => (
+        StatusTone.success,
+        Icons.cloud_done_outlined,
+      ),
+      PaymentSyncState.needsAttention => (
+        StatusTone.danger,
+        Icons.sync_problem,
+      ),
+    };
+    return Semantics(
+      label: full,
+      excludeSemantics: true,
+      child: PaymentBadge(tone: tone, icon: icon, label: label ?? full),
+    );
+  }
+}
+
+/// Minus, the quantity and plus, each control a 48 dp target.
+///
+/// Minus is disabled at [min] and plus at [max]. With [onRemove], minus turns
+/// into a delete action at [min], so the last item leaves the order from the
+/// same place. A null [onChanged] disables the stepper.
+class PaymentQuantityStepper extends StatelessWidget {
+  const PaymentQuantityStepper({
+    super.key,
+    required this.value,
+    required this.itemLabel,
+    required this.onChanged,
+    this.min = 1,
+    this.max,
+    this.onRemove,
+  }) : assert(max == null || max >= min),
+       assert(value >= min && (max == null || value <= max));
+
+  /// The current quantity, owned by the host.
+  final int value;
+
+  /// What is counted, read in the controls' spoken labels ("Add one Latte").
+  final String itemLabel;
+
+  /// Reports the next quantity; null disables both controls.
+  final ValueChanged<int>? onChanged;
+
+  /// Lowest quantity. Default 1.
+  final int min;
+
+  /// Highest quantity, or no limit.
+  final int? max;
+
+  /// Removes the item; shown in place of minus at [min].
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = PaymentLocalizations.of(context);
+    final type = PaymentType.of(context);
+    final change = onChanged;
+    final atMin = value <= min;
+    final remove = atMin && onRemove != null && change != null;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        PaymentIconButton(
+          icon: remove ? Icons.delete_outline : Icons.remove,
+          tooltip: remove
+              ? l10n.removeItem(itemLabel)
+              : l10n.decreaseQuantity(itemLabel),
+          onPressed: remove
+              ? onRemove
+              : change == null || atMin
+              ? null
+              : () => change(value - 1),
+        ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 32),
+          child: Semantics(
+            label: l10n.quantityValue(itemLabel, value),
+            liveRegion: true,
+            excludeSemantics: true,
+            child: Text(
+              '$value',
+              textAlign: TextAlign.center,
+              style: type.tabular(type.heading),
+            ),
+          ),
+        ),
+        PaymentIconButton(
+          icon: Icons.add,
+          tooltip: l10n.increaseQuantity(itemLabel),
+          variant: PaymentIconButtonVariant.accent,
+          onPressed: change == null || (max != null && value >= max!)
+              ? null
+              : () => change(value + 1),
+        ),
+      ],
+    );
+  }
+}
+
+/// How a [PaymentProductTile] arranges its parts.
+enum PaymentProductTileLayout {
+  /// Media and count on top, then the name and price: a grid cell.
+  stacked,
+
+  /// Media, name and price, and count side by side: a short list row, for
+  /// phones in landscape and large text.
+  row,
+}
+
+/// A product in a menu or catalog: media, name, price and how many are
+/// already in the order. Tapping it reports [onPressed], usually "add one".
+///
+/// The tile sizes to its content, so give it a grid whose rows fit the
+/// tallest tile at the current text size rather than a fixed aspect ratio.
+/// While held it scales to [PaymentMotion.surfacePressedScale]; a selected
+/// outline fades in when [quantity] rises above zero, painted over the tile
+/// so the layout never moves, and the count badge enters with
+/// [PaymentMotion.fadeScale]. All of it is instant under reduced motion.
+///
+/// Give it a bounded width, such as a grid cell or a fixed-width box in a
+/// horizontal strip.
+class PaymentProductTile extends StatelessWidget {
+  const PaymentProductTile({
+    super.key,
+    required this.name,
+    required this.price,
+    required this.onPressed,
+    this.media,
+    this.icon,
+    this.tint,
+    this.quantity = 0,
+    this.layout = PaymentProductTileLayout.stacked,
+    this.nameMaxLines = 2,
+  }) : assert(quantity >= 0),
+       assert(nameMaxLines > 0);
+
+  final String name;
+  final Money price;
+
+  /// Host action, such as adding one to the order; null disables the tile.
+  final VoidCallback? onPressed;
+
+  /// Picture of the product, such as a [PaymentImage]. Clipped to the
+  /// control radius in a square slot. Wins over [icon].
+  final Widget? media;
+
+  /// Glyph drawn on a [tint] block when there is no [media].
+  final IconData? icon;
+
+  /// Block color behind [icon], such as a category color. Defaults to
+  /// [PaymentTheme.surfaceMuted].
+  final Color? tint;
+
+  /// How many are in the order. Zero hides the badge and the outline.
+  final int quantity;
+
+  final PaymentProductTileLayout layout;
+
+  /// Lines the name may take before it ends with an ellipsis.
+  final int nameMaxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = PaymentTheme.of(context);
+    final type = PaymentType.of(context);
+    final l10n = PaymentLocalizations.of(context);
+    final motion = PaymentMotion.of(context);
+    final enabled = onPressed != null;
+    final selected = quantity > 0;
+    final stacked = layout == PaymentProductTileLayout.stacked;
+    final radius = theme.borderRadius;
+    final gap = theme.space(PaymentSpace.block);
+    final ink = enabled ? theme.textPrimary : theme.textSecondary;
+
+    final mediaSize = stacked ? 48.0 : 40.0;
+    final Widget? slot = media != null
+        ? ClipRRect(
+            borderRadius: theme.controlBorderRadius,
+            child: SizedBox.square(dimension: mediaSize, child: media),
+          )
+        : icon == null
+        ? null
+        : Container(
+            width: mediaSize,
+            height: mediaSize,
+            decoration: BoxDecoration(
+              color: tint ?? theme.surfaceMuted,
+              borderRadius: theme.controlBorderRadius,
+            ),
+            child: Icon(icon, size: mediaSize / 2, color: ink),
+          );
+    final nameText = Text(
+      name,
+      maxLines: nameMaxLines,
+      overflow: TextOverflow.ellipsis,
+      style: type.label.copyWith(color: ink),
+    );
+    final priceText = AmountText(
+      price,
+      style: enabled ? null : TextStyle(color: theme.textSecondary),
+    );
+    final badge = AnimatedSwitcher(
+      duration: motion.enter,
+      reverseDuration: motion.exit,
+      transitionBuilder: PaymentMotion.fadeScale,
+      child: selected
+          ? _CountBadge(
+              key: const ValueKey(true),
+              quantity: quantity,
+              enabled: enabled,
+            )
+          : const SizedBox.shrink(key: ValueKey(false)),
+    );
+
+    final Widget content = stacked
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // The row always keeps the badge's height, so the first add
+              // never moves the layout, with or without media.
+              Padding(
+                padding: EdgeInsets.only(bottom: gap),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ?slot,
+                    const Spacer(),
+                    Stack(
+                      alignment: AlignmentDirectional.topEnd,
+                      children: [
+                        Visibility.maintain(
+                          visible: false,
+                          child: _CountBadge(
+                            quantity: quantity == 0 ? 1 : quantity,
+                            enabled: enabled,
+                          ),
+                        ),
+                        badge,
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              nameText,
+              SizedBox(height: theme.space(PaymentSpace.inline)),
+              priceText,
+            ],
+          )
+        : Row(
+            children: [
+              if (slot != null) ...[slot, SizedBox(width: gap)],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [nameText, priceText],
+                ),
+              ),
+              SizedBox(width: theme.space(PaymentSpace.related)),
+              badge,
+            ],
+          );
+
+    // Keyboard-driven changes land at once, like the method row (D127).
+    final keyboard =
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+    final spoken = [
+      name,
+      l10n.moneyFormat.spoken(price),
+      if (selected) l10n.quantityInOrder(quantity),
+    ].join(', ');
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: enabled,
+      label: spoken,
+      onTap: onPressed,
+      excludeSemantics: true,
+      child: PaymentPressScale.surface(
+        enabled: enabled,
+        child: PaymentFocusRing(
+          radius: radius,
+          child: AnimatedContainer(
+            duration: keyboard ? Duration.zero : motion.quick,
+            curve: PaymentMotion.easeOut,
+            decoration: BoxDecoration(
+              color: theme.surface,
+              borderRadius: radius,
+              border: Border.all(color: theme.border),
+            ),
+            foregroundDecoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(
+                color: !selected
+                    ? theme.accent.withValues(alpha: 0)
+                    : enabled
+                    ? theme.accent
+                    : theme.textSecondary,
+                width: 2,
+              ),
+            ),
+            child: Material(
+              type: MaterialType.transparency,
+              borderRadius: radius,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onPressed,
+                focusColor: Colors.transparent,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Padding(padding: EdgeInsets.all(gap), child: content),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CountBadge extends StatelessWidget {
+  const _CountBadge({super.key, required this.quantity, required this.enabled});
+
+  final int quantity;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = PaymentTheme.of(context);
+    final type = PaymentType.of(context);
+    return Container(
+      constraints: const BoxConstraints(minWidth: 28),
+      padding: EdgeInsets.symmetric(
+        horizontal: theme.space(PaymentSpace.related),
+        vertical: theme.space(PaymentSpace.inline) / 2,
+      ),
+      decoration: BoxDecoration(
+        color: enabled ? theme.accent : theme.textSecondary,
+        borderRadius: theme.tagBorderRadius,
+      ),
+      child: Text(
+        '$quantity',
+        textAlign: TextAlign.center,
+        style: type.tabular(type.label).copyWith(color: theme.onAccent),
+      ),
+    );
+  }
+}
+
+/// One amount in a [PaymentAmountChoice].
+///
+/// Two options are equal when both the amount and the label match, so an
+/// "Exact" option and a round preset of the same amount stay two choices.
+@immutable
+class PaymentAmountOption {
+  const PaymentAmountOption(this.amount, {this.label});
+
+  final Money amount;
+
+  /// Visible text in place of the formatted amount, such as "Exact". The
+  /// spoken label keeps the amount.
+  final String? label;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PaymentAmountOption &&
+      other.amount == amount &&
+      other.label == label;
+
+  @override
+  int get hashCode => Object.hash(amount, label);
+}
+
+/// Pick one amount from a few, such as quick cash amounts at a register.
+///
+/// Options keep the order given at every width and text size: they share one
+/// cell width, sized to the longest label, and wrap into as many rows as
+/// they need. [PaymentButtonGroup] is for actions; this is for a value.
+///
+/// Each option is a 48 dp radio-like target in one mutually exclusive group.
+/// The selected fill changes over [PaymentMotion.quick], or at once from the
+/// keyboard and under reduced motion. With a null [onSelected] the chosen
+/// amount keeps a ring so a locked choice still shows what was picked.
+///
+/// Needs a bounded width.
+class PaymentAmountChoice extends StatelessWidget {
+  const PaymentAmountChoice({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  /// At least one option. Give each a distinct amount or label.
+  final List<PaymentAmountOption> options;
+
+  /// The chosen option, or none. Only one cell is ever checked: if the list
+  /// repeats an equal option, the first one is.
+  final PaymentAmountOption? selected;
+
+  /// Reports the tapped option; read its [PaymentAmountOption.amount]. Null
+  /// disables the options.
+  final ValueChanged<PaymentAmountOption>? onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    assert(options.isNotEmpty, 'PaymentAmountChoice needs at least one option');
+    assert(
+      options.toSet().length == options.length,
+      'PaymentAmountChoice options must differ in amount or label',
+    );
+    final selectedIndex = selected == null ? -1 : options.indexOf(selected!);
+    final theme = PaymentTheme.of(context);
+    final l10n = PaymentLocalizations.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final style = _amountStyle(context);
+    final gap = theme.space(PaymentSpace.related);
+    final pad = theme.space(PaymentSpace.block);
+    String text(PaymentAmountOption o) =>
+        o.label ?? l10n.moneyFormat.format(o.amount);
+    var widest = 0.0;
+    for (final option in options) {
+      final painter = TextPainter(
+        text: TextSpan(text: text(option), style: style),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      if (painter.width > widest) widest = painter.width;
+      painter.dispose();
+    }
+    // Padding on both sides plus the 1 dp border on both sides.
+    final cellMin = widest.ceilToDouble() + pad * 2 + 2;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final columns = ((width + gap) / (cellMin + gap)).floor().clamp(
+          1,
+          options.length,
+        );
+        final cell = (width - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final (index, option) in options.indexed)
+              SizedBox(
+                width: cell,
+                child: _AmountCell(
+                  text: text(option),
+                  spoken: option.label == null
+                      ? l10n.moneyFormat.spoken(option.amount)
+                      : '${option.label}, '
+                            '${l10n.moneyFormat.spoken(option.amount)}',
+                  selected: index == selectedIndex,
+                  onTap: onSelected == null ? null : () => onSelected!(option),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _AmountCell extends StatelessWidget {
+  const _AmountCell({
+    required this.text,
+    required this.spoken,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String text;
+  final String spoken;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = PaymentTheme.of(context);
+    final motion = PaymentMotion.of(context);
+    final enabled = onTap != null;
+    final radius = theme.controlBorderRadius;
+    final keyboard =
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+    final color = !enabled
+        ? (selected ? theme.textSecondary : theme.disabled)
+        : selected
+        ? theme.onAccent
+        : theme.accent;
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      button: true,
+      enabled: enabled,
+      label: spoken,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: PaymentFocusRing(
+        radius: radius,
+        child: AnimatedContainer(
+          duration: keyboard ? Duration.zero : motion.quick,
+          curve: PaymentMotion.easeOut,
+          decoration: BoxDecoration(
+            color: !selected
+                ? theme.surface
+                : enabled
+                ? theme.accent
+                : theme.surfaceMuted,
+            borderRadius: radius,
+            border: Border.all(
+              color: selected && enabled ? theme.accent : theme.border,
+            ),
+          ),
+          // A locked choice still shows which amount was picked: a 2 dp
+          // ring painted over the cell, so the label never moves.
+          foregroundDecoration: selected && !enabled
+              ? BoxDecoration(
+                  borderRadius: radius,
+                  border: Border.all(color: theme.textSecondary, width: 2),
+                )
+              : null,
+          child: Material(
+            type: MaterialType.transparency,
+            borderRadius: radius,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              focusColor: Colors.transparent,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: theme.space(PaymentSpace.block),
+                    vertical: theme.space(PaymentSpace.related),
+                  ),
+                  child: Center(
+                    child: Text(
+                      text,
+                      textAlign: TextAlign.center,
+                      style: _amountStyle(context).copyWith(color: color),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// The amount role [AmountText] uses, so quick amounts match totals nearby.
+TextStyle _amountStyle(BuildContext context) => PaymentType.of(
+  context,
+).label.tabular.copyWith(fontFamily: PaymentTheme.of(context).amountFontFamily);
