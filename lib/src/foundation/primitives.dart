@@ -88,8 +88,13 @@ class AmountText extends StatelessWidget {
     // platform large titles do. Any amount that still does not fit scales
     // down instead of being clipped: a hidden digit is worse than a smaller
     // one.
+    // The cap reads the role or the host's own size, never the size after
+    // PaymentTheme.typeScale, so a design scale does not move it (D147).
     final scaler =
-        effective == AmountTextVariant.display || (merged.fontSize ?? 0) >= 20
+        effective == AmountTextVariant.display ||
+            (style?.fontSize ??
+                    (effective == AmountTextVariant.large ? 20 : 0)) >=
+                20
         ? MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6)
         : null;
     return Semantics(

@@ -16598,7 +16598,7 @@
             "viaThis": true,
             "isSuper": false,
             "fieldName": "showStatus",
-            "doc": "Whether the receipt starts with a status header at all. Pass false\nwhen the screen already shows the status beside the receipt."
+            "doc": "Whether the receipt starts with a status header at all. Pass false\nwhen the screen already shows the status beside the receipt; false\nalso hides a `status` widget."
           },
           {
             "name": "titleStyle",
@@ -16637,7 +16637,7 @@
         "kind": "field",
         "static": false,
         "type": "bool",
-        "doc": "Whether the receipt starts with a status header at all. Pass false\nwhen the screen already shows the status beside the receipt."
+        "doc": "Whether the receipt starts with a status header at all. Pass false\nwhen the screen already shows the status beside the receipt; false\nalso hides a `status` widget."
       },
       {
         "name": "titleStyle",

@@ -34,7 +34,8 @@ class PaymentReceipt extends StatefulWidget {
   final Widget? status;
 
   /// Whether the receipt starts with a status header at all. Pass false
-  /// when the screen already shows the status beside the receipt.
+  /// when the screen already shows the status beside the receipt; false
+  /// also hides a [status] widget.
   final bool showStatus;
 
   /// Merged over the Details section title, as on

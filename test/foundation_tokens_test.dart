@@ -125,6 +125,29 @@ void main() {
     expect(firstLine, closeTo(15 * 1.2 * 1.4 * 20 / 15, 0.001));
   });
 
+  testWidgets('typeScale does not move the 1.6× amount cap', (tester) async {
+    Future<TextScaler?> scalerFor(
+      double typeScale,
+      AmountTextVariant variant,
+    ) async {
+      final theme = PaymentTheme.fromColorScheme(
+        ColorScheme.fromSeed(seedColor: Colors.blue),
+      ).copyWith(typeScale: typeScale);
+      await tester.pumpWidget(
+        host(
+          AmountText(const Money.idr(102500), variant: variant),
+          theme: ThemeData(extensions: [theme]),
+          textScale: 2,
+        ),
+      );
+      return tester.widget<Text>(find.byType(Text)).textScaler;
+    }
+
+    // An 18 sp large amount is still capped; a 21 sp row amount is not.
+    expect((await scalerFor(0.9, AmountTextVariant.large))!.scale(10), 16);
+    expect(await scalerFor(1.4, AmountTextVariant.row), isNull);
+  });
+
   test('canvas follows surface until a host sets it', () {
     final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF1A1F36));
     final theme = PaymentTheme.fromColorScheme(scheme);
@@ -135,6 +158,12 @@ void main() {
     final set = theme.copyWith(canvas: desk).copyWith(surface: paper);
     expect(set.canvas, desk);
     expect(set.surface, paper);
+    // Lerp blends from the side that is unset, and stays derived when
+    // neither is set.
+    final mid = theme.lerp(theme.copyWith(canvas: desk, typeScale: 2), 0.5);
+    expect(mid.canvas, Color.lerp(theme.surface, desk, 0.5));
+    expect(mid.typeScale, 1.5);
+    expect(theme.lerp(theme.copyWith(surface: paper), 1).canvas, paper);
   });
 
   test('derived border is a 3:1 control edge in light and dark', () {
