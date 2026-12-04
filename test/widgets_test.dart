@@ -477,6 +477,109 @@ void main() {
     expect(shared!.fields.values, isNot(contains('Paket Belajar')));
   });
 
+  group('tablet hooks', () {
+    final receipt = PaymentReceiptData(
+      transactionId: 'POS-000214',
+      merchantName: 'Kopi Senja',
+      paidAt: DateTime.utc(2026, 12, 4, 3),
+      lines: _quote.lines,
+      total: _quote.total,
+      methodLabel: 'Cash',
+    );
+    final display = find.byWidgetPredicate(
+      (w) => w is Text && w.style?.fontSize == 32,
+    );
+
+    testWidgets('the summary can leave the headline total to the bar', (
+      tester,
+    ) async {
+      final total = find.byWidgetPredicate(
+        (w) => w is AmountText && w.money == _quote.total,
+      );
+      await tester.pumpWidget(host(PaymentSummary(quote: _quote)));
+      expect(display, findsOneWidget);
+      expect(total, findsNWidgets(2));
+      await tester.pumpWidget(
+        host(PaymentSummary(quote: _quote, showHeadline: false)),
+      );
+      expect(display, findsNothing);
+      // The Total row still states the total.
+      expect(find.text('Total'), findsOneWidget);
+      expect(total, findsOneWidget);
+    });
+
+    testWidgets('the receipt status can be replaced or hidden', (tester) async {
+      await tester.pumpWidget(host(PaymentReceipt(data: receipt)));
+      expect(find.text('Payment successful'), findsOneWidget);
+      await tester.pumpWidget(
+        host(
+          PaymentReceipt(
+            data: receipt,
+            status: const StatusHeader(
+              tone: StatusTone.info,
+              icon: Icons.save_outlined,
+              title: 'Saved on this device',
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Payment successful'), findsNothing);
+      expect(find.text('Saved on this device'), findsOneWidget);
+      await tester.pumpWidget(
+        host(PaymentReceipt(data: receipt, showStatus: false)),
+      );
+      expect(find.text('Payment successful'), findsNothing);
+      expect(find.byType(StatusBand), findsNothing);
+      expect(find.text('Kopi Senja'), findsOneWidget);
+    });
+
+    testWidgets('section, receipt and bar totals take a host style', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      const panel = TextStyle(fontSize: 22, height: 28 / 22);
+      await tester.pumpWidget(
+        host(
+          Column(
+            children: [
+              const PaymentSection(
+                title: 'Order',
+                titleStyle: panel,
+                child: SizedBox(height: 8),
+              ),
+              PaymentReceipt(data: receipt, titleStyle: panel),
+              PaymentActionBar(
+                total: _quote.total,
+                totalStyle: const TextStyle(fontSize: 28),
+                action: PaymentButton(label: 'Pay', onPressed: () {}),
+              ),
+            ],
+          ),
+        ),
+      );
+      for (final title in ['Order', 'Details']) {
+        final style = tester.widget<Text>(find.text(title)).style!;
+        expect(style.fontSize, 22, reason: title);
+        // The heading role's weight survives the merge.
+        expect(style.fontWeight, FontWeight.w600, reason: title);
+        expect(
+          tester.getSemantics(find.text(title)),
+          isSemantics(isHeader: true),
+          reason: title,
+        );
+      }
+      final bar = find.descendant(
+        of: find.descendant(
+          of: find.byType(PaymentActionBar),
+          matching: find.byType(AmountText),
+        ),
+        matching: find.byType(Text),
+      );
+      expect(tester.widget<Text>(bar.first).style!.fontSize, 28);
+      semantics.dispose();
+    });
+  });
+
   testWidgets('host theme extension is applied without forking', (
     tester,
   ) async {

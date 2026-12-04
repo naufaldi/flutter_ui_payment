@@ -312,11 +312,22 @@ class PaymentSummary extends StatelessWidget {
     required this.quote,
     this.previousQuote,
     this.title,
+    this.titleStyle,
+    this.showHeadline = true,
   });
 
   final PaymentQuote quote;
   final PaymentQuote? previousQuote;
   final String? title;
+
+  /// Merged over the section title, as on [PaymentSection.titleStyle].
+  final TextStyle? titleStyle;
+
+  /// Whether the 32 sp display total leads the summary. Pass false when the
+  /// screen already shows the total, such as beside a [PaymentActionBar]
+  /// with its total; the Total row still states it. Large text drops the
+  /// headline either way.
+  final bool showHeadline;
 
   @override
   Widget build(BuildContext context) {
@@ -327,6 +338,7 @@ class PaymentSummary extends StatelessWidget {
     final large = PaymentType.isLarge(context);
     return PaymentSection(
       title: title ?? l10n.summaryTitle,
+      titleStyle: titleStyle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -334,7 +346,7 @@ class PaymentSummary extends StatelessWidget {
           // they pay before the breakdown that explains it. At large text it
           // is dropped: the Total row carries the total and the pinned bar
           // repeats it.
-          if (!large) ...[
+          if (showHeadline && !large) ...[
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: AmountText(

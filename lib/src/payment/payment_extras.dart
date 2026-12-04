@@ -28,6 +28,7 @@ class PaymentActionBar extends StatelessWidget {
     this.totalLabel,
     this.updating = false,
     this.maxContentWidth = 640,
+    this.totalStyle,
   });
 
   /// Main action; pass width: PaymentWidth.hug on PaymentButton. With no
@@ -48,6 +49,11 @@ class PaymentActionBar extends StatelessWidget {
   /// lines up with the content's (#84).
   final double maxContentWidth;
 
+  /// Merged over the 20/28 total amount, as [AmountText.style]: for example
+  /// a larger total on a tablet. It still follows text scaling only up to
+  /// 1.6×.
+  final TextStyle? totalStyle;
+
   @override
   Widget build(BuildContext context) {
     final theme = PaymentTheme.of(context);
@@ -59,6 +65,7 @@ class PaymentActionBar extends StatelessWidget {
             total: total!,
             label: totalLabel ?? l10n.totalLabel,
             updating: updating,
+            style: totalStyle,
           );
     // The bar sits beside the host's body, not inside it, so it still sees
     // the side safe-area insets. Its gutter goes on top of them, as a body
@@ -135,11 +142,13 @@ class _ActionBarTotal extends StatefulWidget {
     required this.total,
     required this.label,
     required this.updating,
+    required this.style,
   });
 
   final Money total;
   final String label;
   final bool updating;
+  final TextStyle? style;
 
   @override
   State<_ActionBarTotal> createState() => _ActionBarTotalState();
@@ -191,7 +200,11 @@ class _ActionBarTotalState extends State<_ActionBarTotal>
           Flexible(
             child: MediaQuery.withClampedTextScaling(
               maxScaleFactor: 1.6,
-              child: AmountText(widget.total, variant: AmountTextVariant.large),
+              child: AmountText(
+                widget.total,
+                variant: AmountTextVariant.large,
+                style: widget.style,
+              ),
             ),
           ),
         ],

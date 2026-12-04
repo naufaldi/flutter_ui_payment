@@ -7203,6 +7203,17 @@
             "doc": "Base spacing unit. Kit widgets never multiply it by hand; they resolve\na named role with `space` (D46), one value per role:\n\n* inline (4): label → caption, title → message, title → meta.\n* related (8): between actions and chips, text → trailing control.\n* block (12): icon → text, list row and header padding, notice padding.\n* group (16): screen, sheet and field gutters, label → value.\n* section (24): content → primary action, between field groups.\n* major (32): the largest gap; no kit widget uses it today."
           },
           {
+            "name": "typeScale",
+            "type": "double",
+            "required": false,
+            "default": "1",
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "typeScale",
+            "doc": "Multiplies every `PaymentType` role's size and line height, for layouts\nread from further away such as a counter tablet: 1.2 turns 15 sp rows\ninto 18 sp. Default 1, the phone sizes.\n\nIt is a design size, not an accessibility one: it stacks with the\nuser's text scale, while the 1.5× large-text layouts\n(`PaymentType.isLarge`) and the 1.6× amount cap still follow only the\nuser's setting. Tap targets and spacing do not change. Set it only for\nwide layouts; phones keep 1 so 200% text still fits 320 dp (B4)."
+          },
+          {
             "name": "amountWeight",
             "type": "FontWeight",
             "required": false,
@@ -7256,6 +7267,17 @@
             "isSuper": false,
             "fieldName": "_referenceFontFamily",
             "doc": "Font for references people copy or compare: virtual account numbers,\ntransaction IDs, promo codes. Defaults to the platform monospace."
+          },
+          {
+            "name": "canvas",
+            "type": "Color?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "_canvas",
+            "doc": "The page behind kit panels, sheets and cards. Defaults to `surface`, the\ncolor a Material 3 scaffold already paints. The kit does not paint it;\nset it as `ThemeData.scaffoldBackgroundColor` (or a page's color) so a\ndarker canvas lets `surface` panels stand out."
           }
         ],
         "doc": ""
@@ -7280,6 +7302,11 @@
       }
     ],
     "getters": [
+      {
+        "name": "canvas",
+        "type": "Color",
+        "doc": "The page behind kit panels, sheets and cards. Defaults to `surface`, the\ncolor a Material 3 scaffold already paints. The kit does not paint it;\nset it as `ThemeData.scaffoldBackgroundColor` (or a page's color) so a\ndarker canvas lets `surface` panels stand out."
+      },
       {
         "name": "border",
         "type": "Color",
@@ -7453,6 +7480,13 @@
         "doc": "Resolves a semantic spacing role using this theme's base unit."
       },
       {
+        "name": "typeScale",
+        "kind": "field",
+        "static": false,
+        "type": "double",
+        "doc": "Multiplies every `PaymentType` role's size and line height, for layouts\nread from further away such as a counter tablet: 1.2 turns 15 sp rows\ninto 18 sp. Default 1, the phone sizes.\n\nIt is a design size, not an accessibility one: it stacks with the\nuser's text scale, while the 1.5× large-text layouts\n(`PaymentType.isLarge`) and the 1.6× amount cap still follow only the\nuser's setting. Tap targets and spacing do not change. Set it only for\nwide layouts; phones keep 1 so 200% text still fits 320 dp (B4)."
+      },
+      {
         "name": "amountWeight",
         "kind": "field",
         "static": false,
@@ -7465,6 +7499,13 @@
         "static": false,
         "type": "String?",
         "doc": ""
+      },
+      {
+        "name": "canvas",
+        "kind": "getter",
+        "static": false,
+        "type": "Color",
+        "doc": "The page behind kit panels, sheets and cards. Defaults to `surface`, the\ncolor a Material 3 scaffold already paints. The kit does not paint it;\nset it as `ThemeData.scaffoldBackgroundColor` (or a page's color) so a\ndarker canvas lets `surface` panels stand out."
       },
       {
         "name": "border",
@@ -7544,7 +7585,7 @@
         "static": false,
         "type": "TextStyle",
         "signature": "TextStyle amountStyle( BuildContext context, { @Deprecated( 'Row amounts use PaymentType.of(context).label with tabular figures (AmountText does this).', ) bool large = true, })",
-        "doc": "Text style for amounts: the 32/36 display total when `large`, otherwise\na 15/20 row amount. Both use `amountWeight` and tabular figures, and the\nhost's font unless `amountFontFamily` is set.\nSame as `PaymentType.of(context).display`."
+        "doc": "Text style for amounts: the 32/36 display total when `large`, otherwise\na 15/20 row amount, both times `typeScale`. Both use `amountWeight` and\ntabular figures, and the host's font unless `amountFontFamily` is set.\nSame as `PaymentType.of(context).display`."
       }
     ],
     "copyWith": [
@@ -7565,11 +7606,13 @@
       "controlRadius",
       "sheetRadius",
       "spacing",
+      "typeScale",
       "amountWeight",
       "amountFontFamily",
       "border",
       "disabled",
-      "referenceFontFamily"
+      "referenceFontFamily",
+      "canvas"
     ]
   },
   "PaymentSize": {
@@ -7822,7 +7865,7 @@
   "PaymentType": {
     "kind": "class",
     "file": "lib/src/foundation/payment_type.dart",
-    "doc": "Public type foundation: nine closed roles, seven sizes and two weights.\nEvery role inherits the host font. Choose a role for hierarchy; there is\nno weight modifier. Use `tabular` for numbers and `reference` for IDs.",
+    "doc": "Public type foundation: nine closed roles, seven sizes and two weights.\nEvery role inherits the host font. Choose a role for hierarchy; there is\nno weight modifier. Use `tabular` for numbers and `reference` for IDs.\n\nThe sizes below are phone sizes. `PaymentTheme.typeScale` multiplies all\nof them, for example on a tablet.",
     "extends": null,
     "constructors": [
       {
@@ -7856,7 +7899,7 @@
         "static": true,
         "type": "bool",
         "signature": "static bool isLarge(BuildContext context)",
-        "doc": "Whether text is scaled above 1.5×, where rows wrap and paragraphs\ntighten their leading."
+        "doc": "Whether text is scaled above 1.5×, where rows wrap and paragraphs\ntighten their leading.\n`PaymentTheme.typeScale` does not count: it is a design size, not the\nuser's setting."
       },
       {
         "name": "firstLineHeight",
@@ -7864,7 +7907,7 @@
         "static": true,
         "type": "double",
         "signature": "static double firstLineHeight(BuildContext context)",
-        "doc": "Height of one 15/20 heading or label line at the current text scale.\nCenter leading icons in a box this tall when text wraps."
+        "doc": "Height of one 15/20 heading or label line at the current text scale\nand `PaymentTheme.typeScale`. Center leading icons in a box this tall\nwhen text wraps."
       },
       {
         "name": "tabular",
@@ -8013,7 +8056,7 @@
             "viaThis": true,
             "isSuper": false,
             "fieldName": "style",
-            "doc": "Color and decoration only: muted or struck amounts."
+            "doc": "Merged over the `variant`: color and decoration for muted or struck\namounts, and `TextStyle.fontSize` (with `TextStyle.height`) for a size\nbetween the roles, such as a 17/24 price between `row` and `large`.\nFrom 20 sp an amount follows text scaling only up to 1.6×, like\n`large`. The variant keeps its weight, figures and font unless the\nstyle sets them."
           },
           {
             "name": "variant",
@@ -8056,7 +8099,7 @@
         "kind": "field",
         "static": false,
         "type": "TextStyle?",
-        "doc": "Color and decoration only: muted or struck amounts."
+        "doc": "Merged over the `variant`: color and decoration for muted or struck\namounts, and `TextStyle.fontSize` (with `TextStyle.height`) for a size\nbetween the roles, such as a 17/24 price between `row` and `large`.\nFrom 20 sp an amount follows text scaling only up to 1.6×, like\n`large`. The variant keeps its weight, figures and font unless the\nstyle sets them."
       },
       {
         "name": "variant",
@@ -8955,6 +8998,17 @@
             "doc": "Optional action beside the title, such as an \"Edit\" button. Keeping a\nsection's action in its header saves a row and ties it to the content."
           },
           {
+            "name": "titleStyle",
+            "type": "TextStyle?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "titleStyle",
+            "doc": "Merged over the 15/20 heading role, for a title that matches the\nhost's own panel titles, such as `TextStyle(fontSize: 22, height: 28 /\n22)`. The header band grows with the title's line."
+          },
+          {
             "name": "child",
             "type": "Widget",
             "required": true,
@@ -8978,6 +9032,13 @@
         "static": false,
         "type": "String?",
         "doc": ""
+      },
+      {
+        "name": "titleStyle",
+        "kind": "field",
+        "static": false,
+        "type": "TextStyle?",
+        "doc": "Merged over the 15/20 heading role, for a title that matches the\nhost's own panel titles, such as `TextStyle(fontSize: 22, height: 28 /\n22)`. The header band grows with the title's line."
       },
       {
         "name": "trailing",
@@ -12790,6 +12851,28 @@
             "isSuper": false,
             "fieldName": "title",
             "doc": ""
+          },
+          {
+            "name": "titleStyle",
+            "type": "TextStyle?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "titleStyle",
+            "doc": "Merged over the section title, as on `PaymentSection.titleStyle`."
+          },
+          {
+            "name": "showHeadline",
+            "type": "bool",
+            "required": false,
+            "default": "true",
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "showHeadline",
+            "doc": "Whether the 32 sp display total leads the summary. Pass false when the\nscreen already shows the total, such as beside a `PaymentActionBar`\nwith its total; the Total row still states it. Large text drops the\nheadline either way."
           }
         ],
         "doc": ""
@@ -12818,6 +12901,20 @@
         "static": false,
         "type": "String?",
         "doc": ""
+      },
+      {
+        "name": "titleStyle",
+        "kind": "field",
+        "static": false,
+        "type": "TextStyle?",
+        "doc": "Merged over the section title, as on `PaymentSection.titleStyle`."
+      },
+      {
+        "name": "showHeadline",
+        "kind": "field",
+        "static": false,
+        "type": "bool",
+        "doc": "Whether the 32 sp display total leads the summary. Pass false when the\nscreen already shows the total, such as beside a `PaymentActionBar`\nwith its total; the Total row still states it. Large text drops the\nheadline either way."
       }
     ],
     "copyWith": null
@@ -13230,6 +13327,17 @@
             "isSuper": false,
             "fieldName": "maxContentWidth",
             "doc": "Widest column for the bar's content, centred like the page's: the\n640 dp D53 column by default. Pass the cap of the content above the\nbar, e.g. 1040 when it shows two columns, so the action's end edge\nlines up with the content's (#84)."
+          },
+          {
+            "name": "totalStyle",
+            "type": "TextStyle?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "totalStyle",
+            "doc": "Merged over the 20/28 total amount, as `AmountText.style`: for example\na larger total on a tablet. It still follows text scaling only up to\n1.6×."
           }
         ],
         "doc": ""
@@ -13272,6 +13380,13 @@
         "static": false,
         "type": "double",
         "doc": "Widest column for the bar's content, centred like the page's: the\n640 dp D53 column by default. Pass the cap of the content above the\nbar, e.g. 1040 when it shows two columns, so the action's end edge\nlines up with the content's (#84)."
+      },
+      {
+        "name": "totalStyle",
+        "kind": "field",
+        "static": false,
+        "type": "TextStyle?",
+        "doc": "Merged over the 20/28 total amount, as `AmountText.style`: for example\na larger total on a tablet. It still follows text scaling only up to\n1.6×."
       }
     ],
     "copyWith": null
@@ -16462,6 +16577,39 @@
             "isSuper": false,
             "fieldName": "onCopyTransactionId",
             "doc": ""
+          },
+          {
+            "name": "status",
+            "type": "Widget?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "status",
+            "doc": "Replaces the green \"payment succeeded\" header, for a host that reports\nits own state of the record, such as a `StatusHeader` saying a cash\nsale is saved on the device. Null keeps the default header."
+          },
+          {
+            "name": "showStatus",
+            "type": "bool",
+            "required": false,
+            "default": "true",
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "showStatus",
+            "doc": "Whether the receipt starts with a status header at all. Pass false\nwhen the screen already shows the status beside the receipt."
+          },
+          {
+            "name": "titleStyle",
+            "type": "TextStyle?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "titleStyle",
+            "doc": "Merged over the Details section title, as on\n`PaymentSection.titleStyle`."
           }
         ],
         "doc": ""
@@ -16476,6 +16624,27 @@
         "static": false,
         "type": "PaymentReceiptData",
         "doc": ""
+      },
+      {
+        "name": "status",
+        "kind": "field",
+        "static": false,
+        "type": "Widget?",
+        "doc": "Replaces the green \"payment succeeded\" header, for a host that reports\nits own state of the record, such as a `StatusHeader` saying a cash\nsale is saved on the device. Null keeps the default header."
+      },
+      {
+        "name": "showStatus",
+        "kind": "field",
+        "static": false,
+        "type": "bool",
+        "doc": "Whether the receipt starts with a status header at all. Pass false\nwhen the screen already shows the status beside the receipt."
+      },
+      {
+        "name": "titleStyle",
+        "kind": "field",
+        "static": false,
+        "type": "TextStyle?",
+        "doc": "Merged over the Details section title, as on\n`PaymentSection.titleStyle`."
       }
     ],
     "copyWith": null

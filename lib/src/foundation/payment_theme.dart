@@ -46,12 +46,18 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
     this.controlRadius,
     this.sheetRadius,
     this.spacing = 8,
+    this.typeScale = 1,
     this.amountWeight = FontWeight.w600,
     this.amountFontFamily,
     this._border,
     this._disabled,
     this._referenceFontFamily,
+    this._canvas,
   }) : assert(
+         typeScale > 0 && typeScale < double.infinity,
+         'typeScale must be finite and positive',
+       ),
+       assert(
          tagRadius == null || (tagRadius >= 0 && tagRadius < double.infinity),
          'tagRadius must be finite and non-negative',
        ),
@@ -158,12 +164,30 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
     PaymentSpace.major => spacing * 4,
   };
 
+  /// Multiplies every [PaymentType] role's size and line height, for layouts
+  /// read from further away such as a counter tablet: 1.2 turns 15 sp rows
+  /// into 18 sp. Default 1, the phone sizes.
+  ///
+  /// It is a design size, not an accessibility one: it stacks with the
+  /// user's text scale, while the 1.5× large-text layouts
+  /// ([PaymentType.isLarge]) and the 1.6× amount cap still follow only the
+  /// user's setting. Tap targets and spacing do not change. Set it only for
+  /// wide layouts; phones keep 1 so 200% text still fits 320 dp (B4).
+  final double typeScale;
+
   final FontWeight amountWeight;
   final String? amountFontFamily;
 
   final Color? _border;
   final Color? _disabled;
   final String? _referenceFontFamily;
+  final Color? _canvas;
+
+  /// The page behind kit panels, sheets and cards. Defaults to [surface], the
+  /// color a Material 3 scaffold already paints. The kit does not paint it;
+  /// set it as `ThemeData.scaffoldBackgroundColor` (or a page's color) so a
+  /// darker canvas lets [surface] panels stand out.
+  Color get canvas => _canvas ?? surface;
 
   /// Edge of a control: inputs, secondary buttons, unselected checkboxes.
   /// Unlike [outline] it must reach 3:1 against [surface]. Defaults to
@@ -212,8 +236,8 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
   BorderRadius get sheetBorderRadius => BorderRadius.circular(_sheet);
 
   /// Text style for amounts: the 32/36 display total when [large], otherwise
-  /// a 15/20 row amount. Both use [amountWeight] and tabular figures, and the
-  /// host's font unless [amountFontFamily] is set.
+  /// a 15/20 row amount, both times [typeScale]. Both use [amountWeight] and
+  /// tabular figures, and the host's font unless [amountFontFamily] is set.
   /// Same as `PaymentType.of(context).display`.
   TextStyle amountStyle(
     BuildContext context, {
@@ -226,9 +250,9 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
     return TextStyle(
       color: textPrimary,
       fontWeight: amountWeight,
-      fontSize: large ? 32 : 15,
+      fontSize: (large ? 32 : 15) * typeScale,
       height: large ? 36 / 32 : 20 / 15,
-      letterSpacing: large ? -0.32 : 0,
+      letterSpacing: large ? -0.32 * typeScale : 0,
       leadingDistribution: TextLeadingDistribution.even,
       fontFamily: amountFontFamily ?? host?.fontFamily,
       fontFamilyFallback: host?.fontFamilyFallback,
@@ -260,11 +284,13 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
     double? controlRadius,
     double? sheetRadius,
     double? spacing,
+    double? typeScale,
     FontWeight? amountWeight,
     String? amountFontFamily,
     Color? border,
     Color? disabled,
     String? referenceFontFamily,
+    Color? canvas,
   }) {
     return PaymentTheme(
       accent: accent ?? this.accent,
@@ -284,13 +310,15 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
       controlRadius: controlRadius ?? this.controlRadius,
       sheetRadius: sheetRadius ?? this.sheetRadius,
       spacing: spacing ?? this.spacing,
+      typeScale: typeScale ?? this.typeScale,
       amountWeight: amountWeight ?? this.amountWeight,
       amountFontFamily: amountFontFamily ?? this.amountFontFamily,
       // The raw fields, so a later textSecondary or surface override still
-      // re-derives an unset border and disabled color.
+      // re-derives an unset border, disabled color and canvas.
       border: border ?? _border,
       disabled: disabled ?? _disabled,
       referenceFontFamily: referenceFontFamily ?? _referenceFontFamily,
+      canvas: canvas ?? _canvas,
     );
   }
 
@@ -330,6 +358,7 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
         t,
       ),
       spacing: lerpDouble(spacing, other.spacing, t)!,
+      typeScale: lerpDouble(typeScale, other.typeScale, t)!,
       amountWeight: t < 0.5 ? amountWeight : other.amountWeight,
       amountFontFamily: t < 0.5 ? amountFontFamily : other.amountFontFamily,
       border: Color.lerp(border, other.border, t),
@@ -337,6 +366,10 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
       referenceFontFamily: t < 0.5
           ? _referenceFontFamily
           : other._referenceFontFamily,
+      // Unset on both sides stays null and keeps following surface.
+      canvas: _canvas == null && other._canvas == null
+          ? null
+          : Color.lerp(canvas, other.canvas, t),
     );
   }
 

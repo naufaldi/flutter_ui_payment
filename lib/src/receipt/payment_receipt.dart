@@ -21,9 +21,25 @@ class PaymentReceipt extends StatefulWidget {
     required this.data,
     this.onShare,
     this.onCopyTransactionId,
+    this.status,
+    this.showStatus = true,
+    this.titleStyle,
   });
 
   final PaymentReceiptData data;
+
+  /// Replaces the green "payment succeeded" header, for a host that reports
+  /// its own state of the record, such as a [StatusHeader] saying a cash
+  /// sale is saved on the device. Null keeps the default header.
+  final Widget? status;
+
+  /// Whether the receipt starts with a status header at all. Pass false
+  /// when the screen already shows the status beside the receipt.
+  final bool showStatus;
+
+  /// Merged over the Details section title, as on
+  /// [PaymentSection.titleStyle].
+  final TextStyle? titleStyle;
   final Future<ShareOutcome> Function(ReceiptShareData data)? onShare;
   final Future<bool> Function(String transactionId)? onCopyTransactionId;
 
@@ -78,12 +94,15 @@ class _PaymentReceiptState extends State<PaymentReceipt> {
       children: [
         // The same header as the status view: a solid band, then the state
         // in words, so a receipt reads as a settled result at a glance.
-        StatusHeader(
-          tone: StatusTone.success,
-          icon: Icons.check_circle_outline,
-          title: l10n.statusSucceededTitle,
-        ),
-        SizedBox(height: theme.space(PaymentSpace.block)),
+        if (widget.showStatus) ...[
+          widget.status ??
+              StatusHeader(
+                tone: StatusTone.success,
+                icon: Icons.check_circle_outline,
+                title: l10n.statusSucceededTitle,
+              ),
+          SizedBox(height: theme.space(PaymentSpace.block)),
+        ],
         Text(
           data.merchantName,
           style: type.label.copyWith(color: theme.textSecondary),
@@ -98,6 +117,7 @@ class _PaymentReceiptState extends State<PaymentReceipt> {
         SizedBox(height: theme.space(PaymentSpace.group)),
         PaymentSection(
           title: l10n.detailsTitle,
+          titleStyle: widget.titleStyle,
           child: Column(
             children: [
               PaymentPropertyList(

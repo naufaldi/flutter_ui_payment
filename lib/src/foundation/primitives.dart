@@ -51,7 +51,12 @@ class AmountText extends StatelessWidget {
 
   final Money money;
 
-  /// Color and decoration only: muted or struck amounts.
+  /// Merged over the [variant]: color and decoration for muted or struck
+  /// amounts, and [TextStyle.fontSize] (with [TextStyle.height]) for a size
+  /// between the roles, such as a 17/24 price between `row` and `large`.
+  /// From 20 sp an amount follows text scaling only up to 1.6×, like
+  /// `large`. The variant keeps its weight, figures and font unless the
+  /// style sets them.
   final TextStyle? style;
 
   /// Semantic amount role. Default is the regular row label.
@@ -1055,10 +1060,16 @@ class PaymentSection extends StatelessWidget {
     super.key,
     this.title,
     this.trailing,
+    this.titleStyle,
     required this.child,
   });
 
   final String? title;
+
+  /// Merged over the 15/20 heading role, for a title that matches the
+  /// host's own panel titles, such as `TextStyle(fontSize: 22, height: 28 /
+  /// 22)`. The header band grows with the title's line.
+  final TextStyle? titleStyle;
 
   /// Optional action beside the title, such as an "Edit" button. Keeping a
   /// section's action in its header saves a row and ties it to the content.
@@ -1068,16 +1079,16 @@ class PaymentSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = PaymentTheme.of(context);
-    final type = PaymentType.of(context);
+    final heading = PaymentType.of(context).heading.merge(titleStyle);
     // One 36 dp header band with or without an action; the action's 48 dp
     // target overhangs the band into the section padding (#62).
     return SectionLayout(
       padding: theme.space(PaymentSpace.related),
-      line: lineHeightOf(context, type.heading),
+      line: lineHeightOf(context, heading),
       gap: theme.space(PaymentSpace.related),
       title: title == null
           ? null
-          : Semantics(header: true, child: Text(title!, style: type.heading)),
+          : Semantics(header: true, child: Text(title!, style: heading)),
       trailing: trailing == null ? null : TextActionEdge.end(child: trailing!),
       body: child,
     );
