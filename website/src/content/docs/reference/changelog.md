@@ -5,6 +5,14 @@ description: Changes in Rakit UI, copied from CHANGELOG.md in the repository.
 
 Copied verbatim from `CHANGELOG.md`.
 
+## 0.10.0
+
+- Added opt-in tablet type scaling, title and total style hooks, custom amount sizes, an optional summary headline, a replaceable receipt status, and a canvas theme token (#412, D147).
+- `AdaptiveNavShell` now supports app bar placement and a split breakpoint independent of the sidebar. `StateMessage` has a centered stacked layout, and `PaymentStepIndicator` can be constructed with `const` (#413, D148).
+- **Breaking: `PaymentQuote.id` and `PaymentQuote.expiresAt` are now nullable.** Local carts can omit both; a quote without an expiry does not expire. If your checkout reads either field as non-null, handle its absence or validate the fields before starting a server-backed payment (#413, D148).
+- Added `PaymentProductTile`, `PaymentAmountChoice`, `PaymentQuantityStepper`, and `PaymentSyncBadge` for point-of-sale screens. `PaymentPressScale`, `PaymentEnterOnce`, and `PaymentPageTransitionsBuilder` are now public and respect reduced motion (#414, D149).
+- Native Android and iOS checks for the new tablet layouts, checkout and receipt styling, and point-of-sale controls have not run. The device flow test and new Android docs captures are outstanding. Press, enter, and page motion were checked in widget tests, not with recordings on a device.
+
 ## 0.9.0
 
 - Added copyable Authentication > Login and Register blocks with validation, show/hide password, pending and recoverable host failure states, recovery, policy and host-required verification navigation, plus a connected Annota-themed synthetic demo (#392, D145).

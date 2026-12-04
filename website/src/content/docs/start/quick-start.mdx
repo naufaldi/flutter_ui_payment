@@ -6,6 +6,7 @@ description: From dependency to receipt. Build a checkout, hand authorization to
 import { Code, Aside } from '@astrojs/starlight/components';
 import Screen from '../../../components/Screen.astro';
 import Screens from '../../../components/Screens.astro';
+import { PACKAGE_VERSION, REPO_URL } from '../../../consts';
 
 This walkthrough builds a checkout through to its receipt. Step 2 is a complete `lib/main.dart` you can run. From step 3, the snippets are fragments for your own screen. Names such as `host`, `serverQuote` and `previousQuote` stand for data and adapters you supply, including backend, authorization, clipboard and sharing operations.
 
@@ -21,7 +22,10 @@ For selected controls in a branded app, start with the [existing-app guide](/sta
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  rakit_ui: ^0.9.0`}
+  rakit_ui:
+    git:
+      url: ${REPO_URL}.git
+      ref: v${PACKAGE_VERSION}`}
 />
 
 Run `flutter pub get`. [Installation](/start/installation/) also covers local development and the SDK requirements.
@@ -194,6 +198,8 @@ Scaffold(
 
 `PaymentConfirmation` is the review step. After a re-quote, pass the old quote as `previousQuote`: the customer must accept the new total before `onConfirm` becomes reachable.
 
+In 0.10.0, `PaymentQuote.id` and `expiresAt` can be null for local carts. For a server-backed checkout, validate the required fields in your host before opening review. The snippets below assume `quoteId` is the non-null ID you validated for the current quote.
+
 ```dart
 PaymentConfirmation(
   quote: quote,
@@ -202,7 +208,7 @@ PaymentConfirmation(
   onConfirm: () async {
     // Ask your backend whether this quote revision is still valid before
     // authorizing. If it changed, show the new quote instead.
-    await host.revalidateQuote(quote.id, quote.revision);
+    await host.revalidateQuote(quoteId, quote.revision);
     setState(() => step = CheckoutStep.authorize);
   },
 );
@@ -224,7 +230,7 @@ AuthorizationPrompt(
   methodLabel: selectedMethod.label,
   onStart: () async {
     setState(() => authPhase = AuthorizationPhase.inProgress);
-    final result = await host.authorize(quote.id); // your PIN/OTP/biometric flow
+    final result = await host.authorize(quoteId); // your PIN/OTP/biometric flow
     setState(() => authPhase = result);
     if (result == AuthorizationPhase.approved) await submit();
   },
@@ -246,7 +252,7 @@ late PaymentAttempt attempt;
 Future<void> submit() async {
   attempt = PaymentAttempt(
     attemptId: host.newAttemptId(), // persist it: you need it after a restart
-    quoteId: quote.id,
+    quoteId: quoteId,
     quoteRevision: quote.revision,
     methodId: selectedMethod.id,
     submission: SubmissionState.sending,
