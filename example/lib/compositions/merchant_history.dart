@@ -213,6 +213,8 @@ class _PageFooter extends StatefulWidget {
 }
 
 class _PageFooterState extends State<_PageFooter> {
+  bool _revealPending = false;
+
   @override
   void didUpdateWidget(_PageFooter oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -227,12 +229,15 @@ class _PageFooterState extends State<_PageFooter> {
         top >= position.pixels + position.viewportDimension) {
       return;
     }
+    _revealPending = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || widget.error == null) return;
       position.ensureVisible(
         footer,
         alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
       );
+      // Publish the label on the next layout, not while Android can hide it.
+      setState(() => _revealPending = false);
     });
   }
 
@@ -253,6 +258,8 @@ class _PageFooterState extends State<_PageFooter> {
           Semantics(
             container: true,
             liveRegion: true,
+            excludeSemantics: true,
+            label: _revealPending ? null : message,
             child: Text(
               message,
               style: PaymentType.of(

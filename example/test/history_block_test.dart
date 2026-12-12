@@ -55,6 +55,61 @@ void main() {
     expect(load, findsNothing);
   });
 
+  testWidgets('the paging error live label arrives when it is visible', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final nextPage = Completer<HistoryPage>();
+    await tester.pumpWidget(
+      HistoryBlockDemo(
+        fetchPage: (_, _, cursor) => cursor == null
+            ? Future.value((
+                records: List.generate(3, (index) => _record('Row $index')),
+                nextCursor: 'opaque-next',
+              ))
+            : nextPage.future,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final scroll = find.byType(Scrollable).first;
+    final load = find.text('Muat lagi');
+    await tester.scrollUntilVisible(load, 100, scrollable: scroll);
+    final button = find.ancestor(
+      of: load,
+      matching: find.byType(PaymentButton),
+    );
+    final viewport = tester.getRect(find.byType(CustomScrollView));
+    final position = tester.state<ScrollableState>(scroll).position;
+    position.jumpTo(
+      position.pixels + tester.getRect(button).bottom - viewport.bottom,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(load.hitTestable());
+    await tester.pump();
+    nextPage.completeError(StateError('Synthetic page failure'));
+    await tester.pump();
+
+    const message = 'Halaman berikutnya gagal dimuat.';
+    final error = find.textContaining(message);
+    expect(tester.getRect(error).bottom, greaterThan(viewport.bottom));
+    expect(tester.getSemantics(error).label, isNot(contains(message)));
+
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(error).bottom,
+      lessThanOrEqualTo(viewport.bottom + 0.1),
+    );
+    final semantics = tester.getSemantics(error);
+    expect(semantics.label, contains(message));
+    expect(semantics.flagsCollection.isLiveRegion, isTrue);
+    expect(semantics.flagsCollection.isHidden, isFalse);
+  });
+
   testWidgets('a page failure does not pull readers back to the footer', (
     tester,
   ) async {
