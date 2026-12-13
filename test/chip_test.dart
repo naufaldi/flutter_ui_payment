@@ -169,6 +169,30 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('a one-letter chip with no count is still 48 dp wide', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          SizedBox(
+            width: 170,
+            child: PaymentCategoryChips(
+              categories: const [PaymentCategory('A')],
+              selectedIndex: 0,
+              onSelected: (_) {},
+            ),
+          ),
+          1,
+        ),
+      );
+      final chip = find.ancestor(
+        of: find.text('A'),
+        matching: find.byType(InkWell),
+      );
+      expect(tester.getSize(chip).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(chip).height, greaterThanOrEqualTo(48));
+    });
+
     testWidgets('wraps at 320 dp and 200% text with 48 dp chips', (
       tester,
     ) async {

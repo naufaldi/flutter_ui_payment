@@ -578,6 +578,8 @@ class _AddButton extends StatelessWidget {
         child: IconButton(
           tooltip: label,
           onPressed: onPressed,
+          // A host's compact density must not shrink the 48 dp target (B5).
+          visualDensity: VisualDensity.standard,
           icon: const Icon(Icons.add, size: 20),
           style: PaymentFocusRing.withoutFocusFill(
             IconButton.styleFrom(
@@ -589,6 +591,7 @@ class _AddButton extends StatelessWidget {
               minimumSize: const Size.square(36),
               padding: EdgeInsets.zero,
               tapTargetSize: MaterialTapTargetSize.padded,
+              visualDensity: VisualDensity.standard,
             ),
           ),
         ),

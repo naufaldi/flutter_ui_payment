@@ -216,6 +216,40 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('the add button keeps 48 dp under a compact host theme', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            visualDensity: VisualDensity.compact,
+            iconButtonTheme: const IconButtonThemeData(
+              style: ButtonStyle(visualDensity: VisualDensity.compact),
+            ),
+          ),
+          localizationsDelegates: const [PaymentLocalizations.delegate],
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 170,
+                child: PaymentProductTile(
+                  name: 'Latte',
+                  price: const Money.idr(28000),
+                  mediaAspectRatio: 1,
+                  onPressed: () {},
+                  onAdd: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final add = find.byType(IconButton);
+      expect(tester.getSize(add).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(add).height, greaterThanOrEqualTo(48));
+    });
+
     testWidgets('large media fills the content width at its aspect ratio', (
       tester,
     ) async {

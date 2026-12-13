@@ -414,7 +414,10 @@ class _CategoryChip extends StatelessWidget {
                 onTap: onTap,
                 focusColor: Colors.transparent,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
                   // Content centres in the 48 dp box.
                   child: Align(
                     widthFactor: 1,
