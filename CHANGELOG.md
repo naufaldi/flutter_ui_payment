@@ -1,3 +1,10 @@
+## 0.11.0
+
+- Product grids can show large media and a separate `+` action on `PaymentProductTile`, size rows with `PaymentProductTile.gridExtent`, and style card edges with `PaymentTheme.cardBorder`. `PaymentCategoryChips` adds single-select categories with optional counts (#426, D150).
+- `AdaptiveNavShell` can show a bottom bar on phones and a rail on wider or short windows. `PaymentSyncBadge.connection` shows offline, online, pending, or syncing, and either badge can be actionable. `PaymentTheme.typeScaleByShortestSide` scales type by window size without stacking a tablet step on large accessibility text, and `PaymentAmountChoice.cellKey` lets hosts key individual amount cells (#427, D151).
+- **Breaking: `PaymentSyncBadge.state` is now `PaymentSyncState?`.** It is null for `.connection` badges. Handle null before using the state. Only assert non-null where your code guarantees a record badge (#427, D151).
+- Native Android and iOS phone and tablet checks, including TalkBack and VoiceOver, have not run for the new navigation and point-of-sale options. The example device flow test and Android docs captures are also outstanding.
+
 ## 0.10.0
 
 - Added opt-in tablet type scaling, title and total style hooks, custom amount sizes, an optional summary headline, a replaceable receipt status, and a canvas theme token (#412, D147).
