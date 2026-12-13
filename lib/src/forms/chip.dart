@@ -8,6 +8,7 @@ import '../foundation/payment_theme.dart';
 import '../foundation/payment_tokens.dart';
 import '../foundation/payment_type.dart';
 import '../foundation/focus_ring.dart';
+import '../foundation/payment_motion.dart';
 import '../foundation/token_resolvers.dart';
 
 /// Compact value or filter; callbacks select removable, edit or suggested kind.
@@ -270,4 +271,210 @@ class PaymentChipList extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// One category in [PaymentCategoryChips].
+@immutable
+class PaymentCategory {
+  const PaymentCategory(this.label, {this.count})
+    : assert(count == null || count >= 0);
+
+  /// Visible and spoken name, such as "Coffee".
+  final String label;
+
+  /// How many items the category holds, shown in a badge and spoken after
+  /// the label. Null shows no badge.
+  final int? count;
+}
+
+/// Pick one category to filter a list, such as the menu at a register: each
+/// chip shows a label and an optional count, and exactly one is highlighted.
+///
+/// [PaymentChip] is for applied filters and [PaymentTabs] switch views; this
+/// is a single choice that narrows one list. Chips wrap in the given order
+/// and keep a 48 dp target. Arrow keys move focus between them; Enter or
+/// Space selects. Screen readers hear one mutually exclusive group with the
+/// label, the count and whether the chip is checked. For one scrolling
+/// line, put it in a horizontal `SingleChildScrollView`.
+class PaymentCategoryChips extends StatelessWidget {
+  const PaymentCategoryChips({
+    super.key,
+    required this.categories,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  /// Categories in reading order; at least one.
+  final List<PaymentCategory> categories;
+
+  /// Host-owned index of the highlighted category.
+  final int selectedIndex;
+
+  /// Reports the chosen index. Null disables the chips.
+  final ValueChanged<int>? onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    assert(categories.isNotEmpty, 'PaymentCategoryChips needs a category');
+    assert(
+      selectedIndex >= 0 && selectedIndex < categories.length,
+      'selectedIndex must point at a category',
+    );
+    final theme = PaymentTheme.of(context);
+    return FocusTraversalGroup(
+      child: Shortcuts(
+        shortcuts: const {
+          SingleActivator(LogicalKeyboardKey.arrowRight): NextFocusIntent(),
+          SingleActivator(LogicalKeyboardKey.arrowLeft): PreviousFocusIntent(),
+        },
+        child: Wrap(
+          spacing: theme.space(PaymentSpace.related),
+          runSpacing: theme.space(PaymentSpace.related),
+          children: [
+            for (final (index, category) in categories.indexed)
+              _CategoryChip(
+                category: category,
+                selected: index == selectedIndex,
+                onTap: onSelected == null ? null : () => onSelected!(index),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip({
+    required this.category,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final PaymentCategory category;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = PaymentTheme.of(context);
+    final type = PaymentType.of(context);
+    final l10n = PaymentLocalizations.of(context);
+    final motion = PaymentMotion.of(context);
+    final enabled = onTap != null;
+    final radius = theme.controlBorderRadius;
+    final count = category.count;
+    final keyboard =
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+    final ink = !enabled
+        ? (selected ? theme.textSecondary : theme.disabled)
+        : selected
+        ? theme.onAccent
+        : theme.textPrimary;
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      button: true,
+      enabled: enabled,
+      label: count == null
+          ? category.label
+          : '${category.label}, ${l10n.categoryCount(count)}',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: PaymentPressScale(
+        enabled: enabled,
+        child: PaymentFocusRing(
+          radius: radius,
+          child: AnimatedContainer(
+            duration: keyboard ? Duration.zero : motion.quick,
+            curve: PaymentMotion.easeOut,
+            decoration: BoxDecoration(
+              color: !selected
+                  ? theme.surface
+                  : enabled
+                  ? theme.accent
+                  : theme.surfaceMuted,
+              borderRadius: radius,
+              border: Border.all(
+                color: selected && enabled ? theme.accent : theme.cardBorder,
+              ),
+            ),
+            // A locked choice still shows which category was picked.
+            foregroundDecoration: selected && !enabled
+                ? BoxDecoration(
+                    borderRadius: radius,
+                    border: Border.all(color: theme.textSecondary, width: 2),
+                  )
+                : null,
+            child: Material(
+              type: MaterialType.transparency,
+              borderRadius: radius,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onTap,
+                focusColor: Colors.transparent,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  // Content centres in the 48 dp box.
+                  child: Align(
+                    widthFactor: 1,
+                    child: Padding(
+                      padding: EdgeInsetsDirectional.fromSTEB(
+                        theme.space(PaymentSpace.block),
+                        theme.space(PaymentSpace.related),
+                        count == null
+                            ? theme.space(PaymentSpace.block)
+                            : theme.space(PaymentSpace.related),
+                        theme.space(PaymentSpace.related),
+                      ),
+                      child: Wrap(
+                        spacing: theme.space(PaymentSpace.related),
+                        runSpacing: theme.space(PaymentSpace.inline),
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            category.label,
+                            style: type.label.copyWith(
+                              color: ink,
+                              fontWeight: selected ? FontWeight.w600 : null,
+                            ),
+                          ),
+                          if (count != null)
+                            Container(
+                              constraints: const BoxConstraints(minWidth: 24),
+                              padding: EdgeInsets.symmetric(
+                                horizontal:
+                                    theme.space(PaymentSpace.inline) + 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: selected && enabled
+                                    ? theme.surface
+                                    : theme.surfaceMuted,
+                                borderRadius: theme.tagBorderRadius,
+                              ),
+                              child: Text(
+                                '$count',
+                                textAlign: TextAlign.center,
+                                style: type
+                                    .tabular(type.caption)
+                                    .copyWith(
+                                      color: selected && enabled
+                                          ? theme.textPrimary
+                                          : theme.textSecondary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

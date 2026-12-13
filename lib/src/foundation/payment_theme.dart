@@ -53,6 +53,7 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
     this._disabled,
     this._referenceFontFamily,
     this._canvas,
+    this._cardBorder,
   }) : assert(
          typeScale > 0 && typeScale < double.infinity,
          'typeScale must be finite and positive',
@@ -182,6 +183,7 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
   final Color? _disabled;
   final String? _referenceFontFamily;
   final Color? _canvas;
+  final Color? _cardBorder;
 
   /// The page behind kit panels, sheets and cards. Defaults to [surface], the
   /// color a Material 3 scaffold already paints. The kit does not paint it;
@@ -193,6 +195,13 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
   /// Unlike [outline] it must reach 3:1 against [surface]. Defaults to
   /// [textSecondary] a quarter of the way to [surface].
   Color get border => _border ?? Color.lerp(textSecondary, surface, 0.25)!;
+
+  /// Resting edge of a card a person taps, such as [PaymentProductTile] and
+  /// the unselected category chip. Defaults to [border], so cards and input
+  /// edges match until a host sets it. Set it toward [outline] for subtle
+  /// cards without weakening input edges; below 3:1 the card then needs
+  /// another cue that it is a control, such as its add button.
+  Color get cardBorder => _cardBorder ?? border;
 
   /// Label and icon color of a disabled control, drawn on [surfaceMuted].
   /// Defaults to [textSecondary] 45% of the way to [surface].
@@ -291,6 +300,7 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
     Color? disabled,
     String? referenceFontFamily,
     Color? canvas,
+    Color? cardBorder,
   }) {
     return PaymentTheme(
       accent: accent ?? this.accent,
@@ -314,11 +324,12 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
       amountWeight: amountWeight ?? this.amountWeight,
       amountFontFamily: amountFontFamily ?? this.amountFontFamily,
       // The raw fields, so a later textSecondary or surface override still
-      // re-derives an unset border, disabled color and canvas.
+      // re-derives an unset border, disabled color, canvas and card edge.
       border: border ?? _border,
       disabled: disabled ?? _disabled,
       referenceFontFamily: referenceFontFamily ?? _referenceFontFamily,
       canvas: canvas ?? _canvas,
+      cardBorder: cardBorder ?? _cardBorder,
     );
   }
 
@@ -370,6 +381,10 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
       canvas: _canvas == null && other._canvas == null
           ? null
           : Color.lerp(canvas, other.canvas, t),
+      // Unset on both sides stays null and keeps following border.
+      cardBorder: _cardBorder == null && other._cardBorder == null
+          ? null
+          : Color.lerp(cardBorder, other.cardBorder, t),
     );
   }
 

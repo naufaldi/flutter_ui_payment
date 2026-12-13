@@ -149,6 +149,7 @@ The full token reference, with swatches and values, is in Foundations: [Color](/
 - **`referenceFontFamily`** is for things people copy or compare digit by digit: virtual account numbers, transaction IDs, promo codes. It defaults to the platform monospace.
 - **`typeScale`** multiplies every `PaymentType` role (default 1). See [Tablets and counters](#tablets-and-counters).
 - **`canvas`** is the page behind kit panels, sheets and cards. It defaults to `surface`; the kit does not paint it.
+- **`cardBorder`** is the resting edge of a card a person taps, such as the product tile and an unselected category chip. It defaults to `border`. Set it toward `outline` for subtle cards without weakening input edges; below 3:1 the card needs another cue that it is a control, such as its add button.
 
 The package bundles no fonts. Use your app's text theme for everything else.
 

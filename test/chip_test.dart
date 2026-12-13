@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rakit_ui/rakit_ui.dart';
 import 'first_line_test.dart' show host;
@@ -109,5 +110,93 @@ void main() {
         .map((d) => d.shape);
     expect(shapes.whereType<StadiumBorder>(), isEmpty);
     expect(shapes.whereType<RoundedRectangleBorder>(), isNotEmpty);
+  });
+
+  group('PaymentCategoryChips', () {
+    const categories = [
+      PaymentCategory('All', count: 24),
+      PaymentCategory('Coffee', count: 12),
+      PaymentCategory('Pastry', count: 1),
+    ];
+
+    testWidgets('one chip is checked; taps and keys report the index', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final picked = <int>[];
+      await tester.pumpWidget(
+        host(
+          PaymentCategoryChips(
+            categories: categories,
+            selectedIndex: 1,
+            onSelected: picked.add,
+          ),
+          1,
+        ),
+      );
+      expect(
+        tester.getSemantics(find.text('Coffee')),
+        isSemantics(
+          label: 'Coffee, 12 items',
+          isButton: true,
+          isInMutuallyExclusiveGroup: true,
+          hasCheckedState: true,
+          isChecked: true,
+          hasTapAction: true,
+          isEnabled: true,
+        ),
+      );
+      expect(
+        tester.getSemantics(find.text('Pastry')),
+        isSemantics(
+          label: 'Pastry, 1 item',
+          isButton: true,
+          isInMutuallyExclusiveGroup: true,
+          hasCheckedState: true,
+          isChecked: false,
+          hasTapAction: true,
+          isEnabled: true,
+        ),
+      );
+      await tester.tap(find.text('Pastry'));
+      expect(picked, [2]);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(picked, [2, 1]);
+      semantics.dispose();
+    });
+
+    testWidgets('wraps at 320 dp and 200% text with 48 dp chips', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          SizedBox(
+            width: 320,
+            child: PaymentCategoryChips(
+              categories: const [
+                ...categories,
+                PaymentCategory('Non-coffee drinks', count: 108),
+              ],
+              selectedIndex: 0,
+              onSelected: (_) {},
+            ),
+          ),
+          2,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      for (final label in ['All', 'Non-coffee drinks']) {
+        final chip = find.ancestor(
+          of: find.text(label),
+          matching: find.byType(InkWell),
+        );
+        expect(tester.getSize(chip).height, greaterThanOrEqualTo(48));
+        expect(tester.getRect(chip).right, lessThanOrEqualTo(320));
+      }
+    });
   });
 }

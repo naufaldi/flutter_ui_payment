@@ -166,6 +166,22 @@ void main() {
     expect(theme.lerp(theme.copyWith(surface: paper), 1).canvas, paper);
   });
 
+  test('card edge follows border until a host lightens it', () {
+    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF1A1F36));
+    final theme = PaymentTheme.fromColorScheme(scheme);
+    expect(theme.cardBorder, theme.border);
+    const ink = Color(0xFF908B87);
+    expect(theme.copyWith(border: ink).cardBorder, ink);
+    const hairline = Color(0xFFE1DEDB);
+    final set = theme.copyWith(cardBorder: hairline).copyWith(border: ink);
+    expect(set.cardBorder, hairline);
+    expect(set.border, ink);
+    expect(
+      theme.lerp(theme.copyWith(cardBorder: hairline), 0.5).cardBorder,
+      Color.lerp(theme.border, hairline, 0.5),
+    );
+  });
+
   test('derived border is a 3:1 control edge in light and dark', () {
     for (final brightness in Brightness.values) {
       final scheme = ColorScheme.fromSeed(
