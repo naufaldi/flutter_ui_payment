@@ -37,6 +37,7 @@ part 'gallery_host_recovery.dart';
 part 'gallery_host_journey.dart';
 part 'gallery_shell_layout.dart';
 part 'gallery_pos.dart';
+part 'gallery_catalog.dart';
 
 void _galleryFeedback(BuildContext context, String en, String id) {
   showPaymentToast(context, message: _t(context, en, id));
@@ -307,6 +308,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
       ],
       'pos' => const [
         _PosOrderDemo(),
+        _ProductGridDemo(),
         _AmountChoiceSpecimen(),
         _SyncBadgeSpecimen(),
       ],

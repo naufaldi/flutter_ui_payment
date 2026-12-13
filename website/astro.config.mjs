@@ -137,6 +137,7 @@ export default defineConfig({
           { label: 'Box', slug: 'components/box' },
           { label: 'Button', slug: 'components/button' },
           { label: 'Button group', slug: 'components/button-group' },
+          { label: 'Category chips', slug: 'components/category-chips' },
           { label: 'Chart module', slug: 'components/chart-module' },
           { label: 'Checkbox', slug: 'components/checkbox' },
           { label: 'Chip', slug: 'components/chip' },

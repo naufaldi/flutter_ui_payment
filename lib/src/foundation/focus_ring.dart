@@ -116,6 +116,21 @@ class FocusRingPainter extends CustomPainter {
       old.color != color || old.radius != radius;
 }
 
+// Pointers that went down inside a [claimPress] child. An enclosing
+// [PaymentPressScale] ignores them, so a button inside a card presses only
+// itself.
+final _claimedPointers = <int>{};
+
+/// Kit-internal: a press that starts in [child] does not press an enclosing
+/// [PaymentPressScale]. Listeners run innermost first, so the claim lands
+/// before the enclosing scale sees the pointer.
+Widget claimPress(Widget child) => Listener(
+  onPointerDown: (event) => _claimedPointers.add(event.pointer),
+  onPointerUp: (event) => _claimedPointers.remove(event.pointer),
+  onPointerCancel: (event) => _claimedPointers.remove(event.pointer),
+  child: child,
+);
+
 /// Press feedback: the child shrinks while held and springs back on release,
 /// over [PaymentMotion.press] on [PaymentMotion.easeOut]. A drag beyond the
 /// touch slop releases it. Nothing scales under reduced motion.
@@ -170,7 +185,9 @@ class _PaymentPressScaleState extends State<PaymentPressScale> {
     final motion = PaymentMotion.of(context);
     return Listener(
       onPointerDown: (event) {
-        if (_pointer != null) return;
+        if (_pointer != null || _claimedPointers.contains(event.pointer)) {
+          return;
+        }
         _pointer = event.pointer;
         _origin = event.position;
         _set(widget.enabled);

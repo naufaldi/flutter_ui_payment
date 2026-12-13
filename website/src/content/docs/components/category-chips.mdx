@@ -1,0 +1,66 @@
+---
+title: Category chips
+description: Pick one category to filter a list, with a count on each chip and one highlighted.
+---
+
+import Props from '../../../components/Props.astro';
+
+`PaymentCategoryChips` lets a person narrow one list to a category, such as the menu at a register. Each chip shows a label and an optional count, and exactly one chip is highlighted. The host owns the categories, the counts and the filtering.
+
+## Usage
+
+```dart
+PaymentCategoryChips(
+  categories: const [
+    PaymentCategory('Semua', count: 24),
+    PaymentCategory('Kopi', count: 12),
+    PaymentCategory('Kue', count: 6),
+  ],
+  selectedIndex: category,
+  onSelected: (index) => setState(() => category = index),
+);
+```
+
+Chips wrap in the order given. For one line that scrolls sideways, put the group in a horizontal `SingleChildScrollView`; keyboard focus scrolls the focused chip into view.
+
+## Variants
+
+- **With counts** (`PaymentCategory('Kopi', count: 12)`): label and a count badge.
+- **Label only** (`count: null`): no badge.
+- **Disabled**: a null `onSelected`, such as while the menu reloads.
+
+## Which variant when
+
+Show counts when the number helps a person choose, such as menu categories; leave them out when it would mislead. Use category chips for a single filter over one list. Use [tabs](/components/tabs/) to switch between views, [chips](/components/chip/) for filters a person has applied and can remove, and an [amount choice](/components/amount-choice/) to pick a value.
+
+## States
+
+- **Selected**: filled in `accent` with the label in `onAccent`; its count badge turns `surface`.
+- **Unselected**: `surface` fill with a `cardBorder` edge and a `surfaceMuted` count badge.
+- **Disabled**: a null `onSelected`. Labels turn muted, and the selected chip keeps a ring so the locked choice still shows.
+- **Pressed**: the chip scales to `PaymentMotion.pressedScale` while held.
+
+The fill changes over `PaymentMotion.quick`, or at once from the keyboard and under reduced motion.
+
+## Do and don't
+
+**Do** keep one category always selected, usually "All" first.
+
+**Don't** use category chips for several filters at once, or for navigation between screens.
+
+## Content guidelines
+
+Keep labels to one or two words, as people say them at the counter. The count is the number of items in the category; leave it out with `count: null` when it would mislead, such as for a search result.
+
+## Accessibility
+
+The chips are one mutually exclusive group, like radio buttons. Each is announced with its label, its count ("Kopi, 12 items") and whether it is checked. Each chip keeps a 48 dp target. Tab moves into the group, the arrow keys move between chips, and Enter or Space selects. At 200% text the chips wrap onto more rows and nothing is clipped.
+
+## API
+
+<Props names={["PaymentCategoryChips", "PaymentCategory"]} />
+
+## See also
+
+- [Product tile](/components/product-tile/) for the grid the chips filter.
+- In the example app gallery, open **Point of sale**, then **PaymentProductTile · grid**.

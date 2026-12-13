@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../controls/actions.dart';
@@ -161,12 +163,16 @@ enum PaymentProductTileLayout {
 /// A product in a menu or catalog: media, name, price and how many are
 /// already in the order. Tapping it reports [onPressed], usually "add one".
 ///
-/// The tile sizes to its content, so give it a grid whose rows fit the
-/// tallest tile at the current text size rather than a fixed aspect ratio.
+/// The tile sizes to its content. For a grid, give every row the height
+/// [gridExtent] returns for the tiles' options and the cell width, rather
+/// than a fixed aspect ratio, so two name lines fit at any text size.
 /// While held it scales to [PaymentMotion.surfacePressedScale]; a selected
 /// outline fades in when [quantity] rises above zero, painted over the tile
 /// so the layout never moves, and the count badge enters with
 /// [PaymentMotion.fadeScale]. All of it is instant under reduced motion.
+///
+/// [mediaAspectRatio] turns the 48 dp media square into a large picture
+/// area, and [onAdd] adds a trailing "+" button with its own 48 dp target.
 ///
 /// Give it a bounded width, such as a grid cell or a fixed-width box in a
 /// horizontal strip.
@@ -182,8 +188,16 @@ class PaymentProductTile extends StatelessWidget {
     this.quantity = 0,
     this.layout = PaymentProductTileLayout.stacked,
     this.nameMaxLines = 2,
+    this.mediaAspectRatio,
+    this.onAdd,
+    this.addLabel,
   }) : assert(quantity >= 0),
-       assert(nameMaxLines > 0);
+       assert(nameMaxLines > 0),
+       assert(
+         mediaAspectRatio == null ||
+             (mediaAspectRatio > 0 && mediaAspectRatio < double.infinity),
+         'mediaAspectRatio must be finite and positive',
+       );
 
   final String name;
   final Money price;
@@ -192,14 +206,15 @@ class PaymentProductTile extends StatelessWidget {
   final VoidCallback? onPressed;
 
   /// Picture of the product, such as a [PaymentImage]. Clipped to the
-  /// control radius in a square slot. Wins over [icon].
+  /// control radius in a square slot, or filling the large media area when
+  /// [mediaAspectRatio] is set. Wins over [icon].
   final Widget? media;
 
   /// Glyph drawn on a [tint] block when there is no [media].
   final IconData? icon;
 
-  /// Block color behind [icon], such as a category color. Defaults to
-  /// [PaymentTheme.surfaceMuted].
+  /// Block color behind [icon], and behind [media] in the large media area,
+  /// such as a category color. Defaults to [PaymentTheme.surfaceMuted].
   final Color? tint;
 
   /// How many are in the order. Zero hides the badge and the outline.
@@ -210,6 +225,88 @@ class PaymentProductTile extends StatelessWidget {
   /// Lines the name may take before it ends with an ellipsis.
   final int nameMaxLines;
 
+  /// Width over height of a large media area, such as 1 for a square photo
+  /// or 4 / 3. The area fills the tile's content width above the name, on a
+  /// [tint] block, with the count badge in its top corner. Null keeps the
+  /// 48 dp square. Applies to the stacked layout; the row layout keeps its
+  /// 40 dp square.
+  final double? mediaAspectRatio;
+
+  /// Host action for a trailing "+" button beside the price, such as adding
+  /// one to the order. It is its own 48 dp target and its own button for
+  /// screen readers and the keyboard; pressing it does not press the tile.
+  /// Null, the default, shows no button. Disabled with the tile.
+  final VoidCallback? onAdd;
+
+  /// Spoken label and tooltip of the [onAdd] button. Defaults to "Add one"
+  /// and the name.
+  final String? addLabel;
+
+  /// The height of a tile [width] wide with these options, at the text
+  /// scale, type scale and theme of [context], so a grid can give every row
+  /// the same extent, such as
+  /// `SliverGridDelegateWithFixedCrossAxisCount.mainAxisExtent`. It assumes
+  /// the name takes all [nameMaxLines] lines and keeps room for the count
+  /// badge, so no tile with these options is taller; a tile whose name is
+  /// shorter, or whose price shrinks to fit a narrow cell at large text,
+  /// gets the spare height. Pass the options the grid's tiles use; [media] says whether
+  /// they show [PaymentProductTile.media] or an icon, and [add] whether they
+  /// have an [onAdd] button. Recompute it when the width or text scale
+  /// changes, for example in a `LayoutBuilder`.
+  static double gridExtent(
+    BuildContext context, {
+    required double width,
+    PaymentProductTileLayout layout = PaymentProductTileLayout.stacked,
+    double? mediaAspectRatio,
+    bool media = true,
+    bool add = false,
+    int nameMaxLines = 2,
+  }) {
+    assert(nameMaxLines > 0);
+    final theme = PaymentTheme.of(context);
+    final type = PaymentType.of(context);
+    final base = DefaultTextStyle.of(context).style;
+    double height(TextStyle style, int lines) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: List.filled(lines, 'Ag').join('\n'),
+          style: base.merge(style),
+        ),
+        textScaler: MediaQuery.textScalerOf(context),
+        textDirection: Directionality.of(context),
+        maxLines: lines,
+      )..layout();
+      final h = painter.height;
+      painter.dispose();
+      return h;
+    }
+
+    final gap = theme.space(PaymentSpace.block);
+    final inline = theme.space(PaymentSpace.inline);
+    final nameHeight = height(type.label, nameMaxLines);
+    final priceHeight = height(_amountStyle(context), 1);
+    final badgeHeight = height(type.tabular(type.label), 1) + inline;
+    // Price line beside the 48 dp add button.
+    final priceRow = add ? math.max(priceHeight, 48.0) : priceHeight;
+    final double content = switch (layout) {
+      PaymentProductTileLayout.row => [
+        if (media) 40.0,
+        nameHeight + priceHeight,
+        badgeHeight,
+        if (add) 48.0,
+      ].reduce(math.max),
+      PaymentProductTileLayout.stacked =>
+        (mediaAspectRatio != null
+                ? (width - 2 - gap * 2) / mediaAspectRatio + gap
+                : math.max(media ? 48.0 : 0.0, badgeHeight) + gap) +
+            nameHeight +
+            inline +
+            priceRow,
+    };
+    // Padding on both sides, at least the 48 dp target, and the 1 dp edge.
+    return math.max(content + gap * 2, 48) + 2;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = PaymentTheme.of(context);
@@ -219,12 +316,45 @@ class PaymentProductTile extends StatelessWidget {
     final enabled = onPressed != null;
     final selected = quantity > 0;
     final stacked = layout == PaymentProductTileLayout.stacked;
+    final large = stacked && mediaAspectRatio != null;
     final radius = theme.borderRadius;
     final gap = theme.space(PaymentSpace.block);
     final ink = enabled ? theme.textPrimary : theme.textSecondary;
 
+    final addButton = onAdd == null
+        ? null
+        : claimPress(
+            _AddButton(
+              label: addLabel ?? l10n.increaseQuantity(name),
+              onPressed: enabled ? onAdd : null,
+            ),
+          );
+    // With an add button the tile keeps its children's semantics so the
+    // button stays its own node; everything else speaks through [spoken].
+    Widget quiet(Widget child) =>
+        addButton == null ? child : ExcludeSemantics(child: child);
+
     final mediaSize = stacked ? 48.0 : 40.0;
-    final Widget? slot = media != null
+    final Widget? picture = large
+        ? AspectRatio(
+            aspectRatio: mediaAspectRatio!,
+            child: ClipRRect(
+              borderRadius: theme.controlBorderRadius,
+              child: ColoredBox(
+                color: tint ?? theme.surfaceMuted,
+                child: media != null
+                    ? SizedBox.expand(child: media)
+                    : icon == null
+                    ? null
+                    : FractionallySizedBox(
+                        widthFactor: 1 / 3,
+                        heightFactor: 1 / 3,
+                        child: FittedBox(child: Icon(icon, color: ink)),
+                      ),
+              ),
+            ),
+          )
+        : media != null
         ? ClipRRect(
             borderRadius: theme.controlBorderRadius,
             child: SizedBox.square(dimension: mediaSize, child: media),
@@ -240,30 +370,83 @@ class PaymentProductTile extends StatelessWidget {
             ),
             child: Icon(icon, size: mediaSize / 2, color: ink),
           );
-    final nameText = Text(
-      name,
-      maxLines: nameMaxLines,
-      overflow: TextOverflow.ellipsis,
-      style: type.label.copyWith(color: ink),
+    final slot = picture == null ? null : quiet(picture);
+    final nameText = quiet(
+      Text(
+        name,
+        maxLines: nameMaxLines,
+        overflow: TextOverflow.ellipsis,
+        style: type.label.copyWith(color: ink),
+      ),
     );
-    final priceText = AmountText(
-      price,
-      style: enabled ? null : TextStyle(color: theme.textSecondary),
+    final priceText = quiet(
+      AmountText(
+        price,
+        style: enabled ? null : TextStyle(color: theme.textSecondary),
+      ),
     );
-    final badge = AnimatedSwitcher(
-      duration: motion.enter,
-      reverseDuration: motion.exit,
-      transitionBuilder: PaymentMotion.fadeScale,
-      child: selected
-          ? _CountBadge(
-              key: const ValueKey(true),
-              quantity: quantity,
-              enabled: enabled,
-            )
-          : const SizedBox.shrink(key: ValueKey(false)),
+    final badge = quiet(
+      AnimatedSwitcher(
+        duration: motion.enter,
+        reverseDuration: motion.exit,
+        transitionBuilder: PaymentMotion.fadeScale,
+        child: selected
+            ? _CountBadge(
+                key: const ValueKey(true),
+                quantity: quantity,
+                enabled: enabled,
+              )
+            : const SizedBox.shrink(key: ValueKey(false)),
+      ),
     );
+    // The price, with the add button at the end of its line.
+    final priceLine = addButton == null
+        ? priceText
+        : Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: priceText,
+                ),
+              ),
+              SizedBox(width: theme.space(PaymentSpace.related)),
+              addButton,
+            ],
+          );
+    final inline = SizedBox(height: theme.space(PaymentSpace.inline));
 
-    final Widget content = stacked
+    final Widget content = large
+        // In a taller grid cell the price line sits at the bottom.
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Stack(
+                    children: [
+                      slot!,
+                      PositionedDirectional(
+                        top: theme.space(PaymentSpace.related),
+                        end: theme.space(PaymentSpace.related),
+                        child: badge,
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: gap),
+                  nameText,
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [inline, priceLine],
+              ),
+            ],
+          )
+        : stacked
         ? Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,8 +477,8 @@ class PaymentProductTile extends StatelessWidget {
                 ),
               ),
               nameText,
-              SizedBox(height: theme.space(PaymentSpace.inline)),
-              priceText,
+              inline,
+              priceLine,
             ],
           )
         : Row(
@@ -309,6 +492,10 @@ class PaymentProductTile extends StatelessWidget {
               ),
               SizedBox(width: theme.space(PaymentSpace.related)),
               badge,
+              if (addButton != null) ...[
+                SizedBox(width: theme.space(PaymentSpace.related)),
+                addButton,
+              ],
             ],
           );
 
@@ -326,7 +513,7 @@ class PaymentProductTile extends StatelessWidget {
       enabled: enabled,
       label: spoken,
       onTap: onPressed,
-      excludeSemantics: true,
+      excludeSemantics: addButton == null,
       child: PaymentPressScale.surface(
         enabled: enabled,
         child: PaymentFocusRing(
@@ -337,7 +524,7 @@ class PaymentProductTile extends StatelessWidget {
             decoration: BoxDecoration(
               color: theme.surface,
               borderRadius: radius,
-              border: Border.all(color: theme.border),
+              border: Border.all(color: theme.cardBorder),
             ),
             foregroundDecoration: BoxDecoration(
               borderRadius: radius,
@@ -357,11 +544,54 @@ class PaymentProductTile extends StatelessWidget {
               child: InkWell(
                 onTap: onPressed,
                 focusColor: Colors.transparent,
+                // The tile's own node already carries the tap; a second tap
+                // here would split off an unlabeled node beside the add
+                // button.
+                excludeFromSemantics: true,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 48),
                   child: Padding(padding: EdgeInsets.all(gap), child: content),
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The product tile's trailing "+": a 36 dp filled circle in a 48 dp target.
+class _AddButton extends StatelessWidget {
+  const _AddButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = PaymentTheme.of(context);
+    return PaymentFocusRing(
+      radius: BorderRadius.circular(24),
+      child: PaymentPressScale(
+        enabled: onPressed != null,
+        child: IconButton(
+          tooltip: label,
+          onPressed: onPressed,
+          // A host's compact density must not shrink the 48 dp target (B5).
+          visualDensity: VisualDensity.standard,
+          icon: const Icon(Icons.add, size: 20),
+          style: PaymentFocusRing.withoutFocusFill(
+            IconButton.styleFrom(
+              backgroundColor: theme.accent,
+              foregroundColor: theme.onAccent,
+              disabledBackgroundColor: theme.surfaceMuted,
+              disabledForegroundColor: theme.disabled,
+              fixedSize: const Size.square(36),
+              minimumSize: const Size.square(36),
+              padding: EdgeInsets.zero,
+              tapTargetSize: MaterialTapTargetSize.padded,
+              visualDensity: VisualDensity.standard,
             ),
           ),
         ),

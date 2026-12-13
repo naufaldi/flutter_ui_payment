@@ -2798,7 +2798,7 @@
   "PaymentProductTile": {
     "kind": "class",
     "file": "lib/src/commerce/commerce.dart",
-    "doc": "A product in a menu or catalog: media, name, price and how many are\nalready in the order. Tapping it reports `onPressed`, usually \"add one\".\n\nThe tile sizes to its content, so give it a grid whose rows fit the\ntallest tile at the current text size rather than a fixed aspect ratio.\nWhile held it scales to `PaymentMotion.surfacePressedScale`; a selected\noutline fades in when `quantity` rises above zero, painted over the tile\nso the layout never moves, and the count badge enters with\n`PaymentMotion.fadeScale`. All of it is instant under reduced motion.\n\nGive it a bounded width, such as a grid cell or a fixed-width box in a\nhorizontal strip.",
+    "doc": "A product in a menu or catalog: media, name, price and how many are\nalready in the order. Tapping it reports `onPressed`, usually \"add one\".\n\nThe tile sizes to its content. For a grid, give every row the height\n`gridExtent` returns for the tiles' options and the cell width, rather\nthan a fixed aspect ratio, so two name lines fit at any text size.\nWhile held it scales to `PaymentMotion.surfacePressedScale`; a selected\noutline fades in when `quantity` rises above zero, painted over the tile\nso the layout never moves, and the count badge enters with\n`PaymentMotion.fadeScale`. All of it is instant under reduced motion.\n\n`mediaAspectRatio` turns the 48 dp media square into a large picture\narea, and `onAdd` adds a trailing \"+\" button with its own 48 dp target.\n\nGive it a bounded width, such as a grid cell or a fixed-width box in a\nhorizontal strip.",
     "extends": "StatelessWidget",
     "constructors": [
       {
@@ -2847,7 +2847,7 @@
             "viaThis": true,
             "isSuper": false,
             "fieldName": "media",
-            "doc": "Picture of the product, such as a `PaymentImage`. Clipped to the\ncontrol radius in a square slot. Wins over `icon`."
+            "doc": "Picture of the product, such as a `PaymentImage`. Clipped to the\ncontrol radius in a square slot, or filling the large media area when\n`mediaAspectRatio` is set. Wins over `icon`."
           },
           {
             "name": "icon",
@@ -2869,7 +2869,7 @@
             "viaThis": true,
             "isSuper": false,
             "fieldName": "tint",
-            "doc": "Block color behind `icon`, such as a category color. Defaults to\n`PaymentTheme.surfaceMuted`."
+            "doc": "Block color behind `icon`, and behind `media` in the large media area,\nsuch as a category color. Defaults to `PaymentTheme.surfaceMuted`."
           },
           {
             "name": "quantity",
@@ -2903,13 +2903,48 @@
             "isSuper": false,
             "fieldName": "nameMaxLines",
             "doc": "Lines the name may take before it ends with an ellipsis."
+          },
+          {
+            "name": "mediaAspectRatio",
+            "type": "double?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "mediaAspectRatio",
+            "doc": "Width over height of a large media area, such as 1 for a square photo\nor 4 / 3. The area fills the tile's content width above the name, on a\n`tint` block, with the count badge in its top corner. Null keeps the\n48 dp square. Applies to the stacked layout; the row layout keeps its\n40 dp square."
+          },
+          {
+            "name": "onAdd",
+            "type": "VoidCallback?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "onAdd",
+            "doc": "Host action for a trailing \"+\" button beside the price, such as adding\none to the order. It is its own 48 dp target and its own button for\nscreen readers and the keyboard; pressing it does not press the tile.\nNull, the default, shows no button. Disabled with the tile."
+          },
+          {
+            "name": "addLabel",
+            "type": "String?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "addLabel",
+            "doc": "Spoken label and tooltip of the `onAdd` button. Defaults to \"Add one\"\nand the name."
           }
         ],
         "doc": ""
       }
     ],
     "getters": [],
-    "statics": [],
+    "statics": [
+      "gridExtent"
+    ],
     "members": [
       {
         "name": "name",
@@ -2937,7 +2972,7 @@
         "kind": "field",
         "static": false,
         "type": "Widget?",
-        "doc": "Picture of the product, such as a `PaymentImage`. Clipped to the\ncontrol radius in a square slot. Wins over `icon`."
+        "doc": "Picture of the product, such as a `PaymentImage`. Clipped to the\ncontrol radius in a square slot, or filling the large media area when\n`mediaAspectRatio` is set. Wins over `icon`."
       },
       {
         "name": "icon",
@@ -2951,7 +2986,7 @@
         "kind": "field",
         "static": false,
         "type": "Color?",
-        "doc": "Block color behind `icon`, such as a category color. Defaults to\n`PaymentTheme.surfaceMuted`."
+        "doc": "Block color behind `icon`, and behind `media` in the large media area,\nsuch as a category color. Defaults to `PaymentTheme.surfaceMuted`."
       },
       {
         "name": "quantity",
@@ -2973,6 +3008,35 @@
         "static": false,
         "type": "int",
         "doc": "Lines the name may take before it ends with an ellipsis."
+      },
+      {
+        "name": "mediaAspectRatio",
+        "kind": "field",
+        "static": false,
+        "type": "double?",
+        "doc": "Width over height of a large media area, such as 1 for a square photo\nor 4 / 3. The area fills the tile's content width above the name, on a\n`tint` block, with the count badge in its top corner. Null keeps the\n48 dp square. Applies to the stacked layout; the row layout keeps its\n40 dp square."
+      },
+      {
+        "name": "onAdd",
+        "kind": "field",
+        "static": false,
+        "type": "VoidCallback?",
+        "doc": "Host action for a trailing \"+\" button beside the price, such as adding\none to the order. It is its own 48 dp target and its own button for\nscreen readers and the keyboard; pressing it does not press the tile.\nNull, the default, shows no button. Disabled with the tile."
+      },
+      {
+        "name": "addLabel",
+        "kind": "field",
+        "static": false,
+        "type": "String?",
+        "doc": "Spoken label and tooltip of the `onAdd` button. Defaults to \"Add one\"\nand the name."
+      },
+      {
+        "name": "gridExtent",
+        "kind": "static",
+        "static": true,
+        "type": "double",
+        "signature": "static double gridExtent( BuildContext context, { required double width, PaymentProductTileLayout layout = PaymentProductTileLayout.stacked, double? mediaAspectRatio, bool media = true, bool add = false, int nameMaxLines = 2, })",
+        "doc": "The height of a tile `width` wide with these options, at the text\nscale, type scale and theme of `context`, so a grid can give every row\nthe same extent, such as\n`SliverGridDelegateWithFixedCrossAxisCount.mainAxisExtent`. It assumes\nthe name takes all `nameMaxLines` lines and keeps room for the count\nbadge, so no tile with these options is taller; a tile whose name is\nshorter, or whose price shrinks to fit a narrow cell at large text,\ngets the spare height. Pass the options the grid's tiles use; `media` says whether\nthey show `PaymentProductTile.media` or an icon, and `add` whether they\nhave an `onAdd` button. Recompute it when the width or text scale\nchanges, for example in a `LayoutBuilder`."
       }
     ],
     "copyWith": null
@@ -7413,6 +7477,14 @@
         "doc": "Spoken quantity of an item already in an order (product tile badge)."
       },
       {
+        "name": "categoryCount",
+        "kind": "method",
+        "static": false,
+        "type": "String",
+        "signature": "String categoryCount(int count)",
+        "doc": "Spoken count of items in a category chip."
+      },
+      {
         "name": "quantityValue",
         "kind": "method",
         "static": false,
@@ -8040,6 +8112,17 @@
             "isSuper": false,
             "fieldName": "_canvas",
             "doc": "The page behind kit panels, sheets and cards. Defaults to `surface`, the\ncolor a Material 3 scaffold already paints. The kit does not paint it;\nset it as `ThemeData.scaffoldBackgroundColor` (or a page's color) so a\ndarker canvas lets `surface` panels stand out."
+          },
+          {
+            "name": "cardBorder",
+            "type": "Color?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "_cardBorder",
+            "doc": "Resting edge of a card a person taps, such as `PaymentProductTile` and\nthe unselected category chip. Defaults to `border`, so cards and input\nedges match until a host sets it. Set it toward `outline` for subtle\ncards without weakening input edges; below 3:1 the card then needs\nanother cue that it is a control, such as its add button."
           }
         ],
         "doc": ""
@@ -8073,6 +8156,11 @@
         "name": "border",
         "type": "Color",
         "doc": "Edge of a control: inputs, secondary buttons, unselected checkboxes.\nUnlike `outline` it must reach 3:1 against `surface`. Defaults to\n`textSecondary` a quarter of the way to `surface`."
+      },
+      {
+        "name": "cardBorder",
+        "type": "Color",
+        "doc": "Resting edge of a card a person taps, such as `PaymentProductTile` and\nthe unselected category chip. Defaults to `border`, so cards and input\nedges match until a host sets it. Set it toward `outline` for subtle\ncards without weakening input edges; below 3:1 the card then needs\nanother cue that it is a control, such as its add button."
       },
       {
         "name": "disabled",
@@ -8277,6 +8365,13 @@
         "doc": "Edge of a control: inputs, secondary buttons, unselected checkboxes.\nUnlike `outline` it must reach 3:1 against `surface`. Defaults to\n`textSecondary` a quarter of the way to `surface`."
       },
       {
+        "name": "cardBorder",
+        "kind": "getter",
+        "static": false,
+        "type": "Color",
+        "doc": "Resting edge of a card a person taps, such as `PaymentProductTile` and\nthe unselected category chip. Defaults to `border`, so cards and input\nedges match until a host sets it. Set it toward `outline` for subtle\ncards without weakening input edges; below 3:1 the card then needs\nanother cue that it is a control, such as its add button."
+      },
+      {
         "name": "disabled",
         "kind": "getter",
         "static": false,
@@ -8374,7 +8469,8 @@
       "border",
       "disabled",
       "referenceFontFamily",
-      "canvas"
+      "canvas",
+      "cardBorder"
     ]
   },
   "PaymentSize": {
@@ -23301,6 +23397,136 @@
         "static": false,
         "type": "bool",
         "doc": "Places the chip row in reverse reading order."
+      }
+    ],
+    "copyWith": null
+  },
+  "PaymentCategory": {
+    "kind": "class",
+    "file": "lib/src/forms/chip.dart",
+    "doc": "One category in `PaymentCategoryChips`.",
+    "extends": null,
+    "constructors": [
+      {
+        "name": "PaymentCategory",
+        "factory": false,
+        "params": [
+          {
+            "name": "label",
+            "type": "String",
+            "required": true,
+            "default": null,
+            "named": false,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "label",
+            "doc": "Visible and spoken name, such as \"Coffee\"."
+          },
+          {
+            "name": "count",
+            "type": "int?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "count",
+            "doc": "How many items the category holds, shown in a badge and spoken after\nthe label. Null shows no badge."
+          }
+        ],
+        "doc": ""
+      }
+    ],
+    "getters": [],
+    "statics": [],
+    "members": [
+      {
+        "name": "label",
+        "kind": "field",
+        "static": false,
+        "type": "String",
+        "doc": "Visible and spoken name, such as \"Coffee\"."
+      },
+      {
+        "name": "count",
+        "kind": "field",
+        "static": false,
+        "type": "int?",
+        "doc": "How many items the category holds, shown in a badge and spoken after\nthe label. Null shows no badge."
+      }
+    ],
+    "copyWith": null
+  },
+  "PaymentCategoryChips": {
+    "kind": "class",
+    "file": "lib/src/forms/chip.dart",
+    "doc": "Pick one category to filter a list, such as the menu at a register: each\nchip shows a label and an optional count, and exactly one is highlighted.\n\n`PaymentChip` is for applied filters and `PaymentTabs` switch views; this\nis a single choice that narrows one list. Chips wrap in the given order\nand keep a 48 dp target. Arrow keys move focus between them; Enter or\nSpace selects. Screen readers hear one mutually exclusive group with the\nlabel, the count and whether the chip is checked. For one scrolling\nline, put it in a horizontal `SingleChildScrollView`.",
+    "extends": "StatelessWidget",
+    "constructors": [
+      {
+        "name": "PaymentCategoryChips",
+        "factory": false,
+        "params": [
+          {
+            "name": "categories",
+            "type": "List<PaymentCategory>",
+            "required": true,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "categories",
+            "doc": "Categories in reading order; at least one."
+          },
+          {
+            "name": "selectedIndex",
+            "type": "int",
+            "required": true,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "selectedIndex",
+            "doc": "Host-owned index of the highlighted category."
+          },
+          {
+            "name": "onSelected",
+            "type": "ValueChanged<int>?",
+            "required": true,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "onSelected",
+            "doc": "Reports the chosen index. Null disables the chips."
+          }
+        ],
+        "doc": ""
+      }
+    ],
+    "getters": [],
+    "statics": [],
+    "members": [
+      {
+        "name": "categories",
+        "kind": "field",
+        "static": false,
+        "type": "List<PaymentCategory>",
+        "doc": "Categories in reading order; at least one."
+      },
+      {
+        "name": "selectedIndex",
+        "kind": "field",
+        "static": false,
+        "type": "int",
+        "doc": "Host-owned index of the highlighted category."
+      },
+      {
+        "name": "onSelected",
+        "kind": "field",
+        "static": false,
+        "type": "ValueChanged<int>?",
+        "doc": "Reports the chosen index. Null disables the chips."
       }
     ],
     "copyWith": null

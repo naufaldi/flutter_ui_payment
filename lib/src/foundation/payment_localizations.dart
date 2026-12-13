@@ -1050,6 +1050,10 @@ class PaymentLocalizations {
   String quantityInOrder(int quantity) =>
       _k('$quantity in order', '$quantity di pesanan');
 
+  /// Spoken count of items in a category chip.
+  String categoryCount(int count) =>
+      _k(count == 1 ? '1 item' : '$count items', '$count item');
+
   /// Spoken quantity stepper value.
   String quantityValue(String item, int quantity) =>
       _k('$item quantity $quantity', 'Jumlah $item $quantity');

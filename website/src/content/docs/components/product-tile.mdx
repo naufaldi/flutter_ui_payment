@@ -5,7 +5,7 @@ description: A product in a menu or catalog with media, name, price and how many
 
 import Props from '../../../components/Props.astro';
 
-`PaymentProductTile` shows one product a person can add: a picture or tinted icon, the name, the price and a count badge once some are in the order. Tapping it reports `onPressed`, usually "add one". The host owns the catalog, the order and the prices.
+`PaymentProductTile` shows one product a person can add: a picture or tinted icon, the name, the price and a count badge once some are in the order. Tapping it reports `onPressed`, usually "add one". It can also show a large product photo and a "+" add button. The host owns the catalog, the order and the prices.
 
 ## Usage
 
@@ -20,13 +20,61 @@ PaymentProductTile(
 );
 ```
 
-Pass `media`, such as a `PaymentImage`, for a product photo; it wins over `icon` and is clipped to the control radius. Give the tile a bounded width. It sizes its height to its content, and keeps room for the badge even before one is added, so lay a grid out with rows that fit the tallest tile at the current text size rather than a fixed aspect ratio.
+Pass `media`, such as a `PaymentImage`, for a product photo; it wins over `icon` and is clipped to the control radius. Give the tile a bounded width. It sizes its height to its content, and keeps room for the badge even before one is added.
+
+### Large photo and add button
+
+`mediaAspectRatio` turns the 48 dp media square into a picture area that fills the tile's content width, on a `tint` block (default `surfaceMuted`), with the count badge in its top corner. `onAdd` adds a filled "+" button beside the price, in the accent color, with its own 48 dp target.
+
+```dart
+PaymentProductTile(
+  name: 'Kopi susu',
+  price: const Money.idr(22000),
+  media: PaymentImage(image: product.photo, alt: product.name, fit: BoxFit.contain),
+  mediaAspectRatio: 1,
+  quantity: order.quantityOf('kopi-susu'),
+  onPressed: () => order.add('kopi-susu'),
+  onAdd: () => order.add('kopi-susu'),
+);
+```
+
+### Grid rows
+
+`PaymentProductTile.gridExtent` returns the row height for tiles of a given width at the current text size, type scale and theme. Use it as the grid's `mainAxisExtent`, with the same options as the tiles, so every row fits two name lines without copying the tile's paddings:
+
+```dart
+LayoutBuilder(
+  builder: (context, constraints) {
+    const columns = 2, spacing = 8.0;
+    final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
+    return GridView.builder(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        crossAxisSpacing: spacing,
+        mainAxisSpacing: spacing,
+        mainAxisExtent: PaymentProductTile.gridExtent(
+          context,
+          width: width,
+          mediaAspectRatio: 1,
+          add: true,
+        ),
+      ),
+      itemCount: products.length,
+      itemBuilder: (context, i) => ProductTileFor(products[i]),
+    );
+  },
+);
+```
+
+No tile with those options is taller than the extent. A tile with a one-line name, or a price that shrinks to fit a narrow cell at large text, gets the spare height; with a large photo the price line sits at the bottom of the cell.
 
 ## Variants
 
 - **Stacked** (`PaymentProductTileLayout.stacked`, default): media and count on top, name and price below. For grid cells.
 - **Row** (`PaymentProductTileLayout.row`): media, name and price, and count side by side. For phones in landscape and large text, where a grid cell would be too tall.
-- **Disabled**: a null `onPressed`, such as a sold-out item. The tile stays readable in muted text and does not react to a press.
+- **Disabled**: a null `onPressed`, such as a sold-out item. The tile stays readable in muted text and does not react to a press. Its add button is disabled too.
+- **Large photo** (`mediaAspectRatio`): stacked layout only; the row layout keeps its 40 dp square.
+- **Add button** (`onAdd`): any layout. In the row layout it follows the count badge.
 
 ## Which variant when
 
@@ -34,7 +82,7 @@ Use stacked tiles in a grid of two or more columns. Switch to the row layout whe
 
 ## States
 
-- **Not in the order** (`quantity: 0`): plain outline, no badge.
+- **Not in the order** (`quantity: 0`): the resting edge in `PaymentTheme.cardBorder`, no badge.
 - **In the order**: an accent outline fades in over the tile and a count badge enters with `PaymentMotion.fadeScale`. The outline is painted over the tile, so nothing moves.
 - **Pressed**: the tile scales to `PaymentMotion.surfacePressedScale` (0.98) while held.
 - **Disabled**: muted text, a muted outline and badge if some are already in the order, no press feedback, semantics report it disabled.
@@ -43,9 +91,11 @@ Under reduced motion all of these change at once.
 
 ## Do and don't
 
-**Do** keep one action per tile and use a [quantity stepper](/components/quantity-stepper/) in the order for changing counts.
+**Do** keep the tile's tap and its add button doing the same thing, usually "add one", and use a [quantity stepper](/components/quantity-stepper/) in the order for changing counts.
 
-**Don't** put buttons inside the tile, or wrap it in another tap handler.
+**Do** set `PaymentTheme.cardBorder` toward `outline` for subtle cards, and keep `border` for inputs. A card edge below 3:1 no longer marks the tile as a control on its own, so pair it with the add button.
+
+**Don't** put your own buttons inside the tile, or wrap it in another tap handler. Use `onAdd` for the one extra action.
 
 ## Content guidelines
 
@@ -53,7 +103,9 @@ Use the product name as people say it at the counter. Keep the price the current
 
 ## Accessibility
 
-The whole tile is one button. Its spoken label is the name, the spoken price and, when the count is above zero, "2 in order". The media is decorative. The tile is at least 48 dp tall and shows the keyboard focus ring.
+The tile is one button. Its spoken label is the name, the spoken price and, when the count is above zero, "2 in order". The media is decorative. The tile is at least 48 dp tall and shows the keyboard focus ring.
+
+With `onAdd`, the add button is a second button inside the tile, with its own focus stop and the spoken label "Add one Kopi susu" (set `addLabel` to change it). Pressing it does not press or scale the tile.
 
 ## API
 
@@ -63,4 +115,5 @@ The whole tile is one button. Its spoken label is the name, the spoken price and
 
 - [Quantity stepper](/components/quantity-stepper/) for the order lines.
 - [Motion](/foundations/motion/) for `PaymentPressScale.surface` on your own cards.
-- In the example app gallery, open **Point of sale** to add items and see the badge and outline change.
+- [Category chips](/components/category-chips/) to filter the grid.
+- In the example app gallery, open **Point of sale** to add items and see the badge and outline change. **PaymentProductTile · grid** shows large photos, add buttons, category chips and rows sized by `gridExtent`.

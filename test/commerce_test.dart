@@ -151,6 +151,189 @@ void main() {
     }
   });
 
+  group('PaymentProductTile options', () {
+    testWidgets('the add button is its own 48 dp target and presses only '
+        'itself', (tester) async {
+      final semantics = tester.ensureSemantics();
+      var pressed = 0, added = 0;
+      Widget tile({bool enabled = true}) => app(
+        PaymentProductTile(
+          name: 'Latte',
+          price: const Money.idr(28000),
+          mediaAspectRatio: 1,
+          onPressed: enabled ? () => pressed++ : null,
+          onAdd: () => added++,
+        ),
+        width: 170,
+      );
+      await tester.pumpWidget(tile());
+      final add = find.byType(IconButton);
+      expect(tester.getSize(add).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(add).height, greaterThanOrEqualTo(48));
+      // Two buttons for screen readers: the tile and, inside it, the add.
+      expect(
+        tester.getSemantics(add),
+        isSemantics(
+          tooltip: 'Add one Latte',
+          isButton: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasTapAction: true,
+        ),
+      );
+      expect(
+        tester.getSemantics(find.byType(PaymentProductTile)),
+        isSemantics(
+          label:
+              'Latte, ${const MoneyFormat('en').spoken(const Money.idr(28000))}',
+          isButton: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasTapAction: true,
+        ),
+      );
+
+      // Holding the add button does not press the tile.
+      final tileScale = find
+          .descendant(
+            of: find.byType(PaymentProductTile),
+            matching: find.byType(AnimatedScale),
+          )
+          .first;
+      final gesture = await tester.startGesture(tester.getCenter(add));
+      await tester.pump();
+      expect(tester.widget<AnimatedScale>(tileScale).scale, 1);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect((pressed, added), (0, 1));
+
+      await tester.tap(find.text('Latte'));
+      await tester.pumpAndSettle();
+      expect((pressed, added), (1, 1));
+
+      await tester.pumpWidget(tile(enabled: false));
+      expect(tester.widget<IconButton>(add).onPressed, isNull);
+      semantics.dispose();
+    });
+
+    testWidgets('the add button keeps 48 dp under a compact host theme', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            visualDensity: VisualDensity.compact,
+            iconButtonTheme: const IconButtonThemeData(
+              style: ButtonStyle(visualDensity: VisualDensity.compact),
+            ),
+          ),
+          localizationsDelegates: const [PaymentLocalizations.delegate],
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 170,
+                child: PaymentProductTile(
+                  name: 'Latte',
+                  price: const Money.idr(28000),
+                  mediaAspectRatio: 1,
+                  onPressed: () {},
+                  onAdd: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final add = find.byType(IconButton);
+      expect(tester.getSize(add).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(add).height, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('large media fills the content width at its aspect ratio', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app(
+          PaymentProductTile(
+            name: 'Latte',
+            price: const Money.idr(28000),
+            icon: Icons.local_cafe_outlined,
+            mediaAspectRatio: 4 / 3,
+            quantity: 2,
+            onPressed: () {},
+          ),
+          width: 200,
+        ),
+      );
+      // 200 less the 1 dp edge and 12 dp padding on each side.
+      expect(tester.getSize(find.byType(AspectRatio)), const Size(174, 130.5));
+      // The badge sits inside the media area, so it adds no height.
+      expect(
+        tester.getRect(find.text('2')).bottom,
+        lessThan(tester.getRect(find.byType(AspectRatio)).bottom),
+      );
+    });
+
+    // Each case: layout, aspect ratio, add button, cell width.
+    const cases = [
+      (PaymentProductTileLayout.stacked, null, false, 170.0),
+      (PaymentProductTileLayout.stacked, 1.0, true, 170.0),
+      (PaymentProductTileLayout.stacked, 4 / 3, false, 300.0),
+      (PaymentProductTileLayout.row, null, true, 320.0),
+    ];
+    for (final scale in [1.0, 2.0]) {
+      for (final (layout, ratio, add, width) in cases) {
+        testWidgets(
+          'gridExtent is the tile height (${layout.name}, ratio $ratio, '
+          'add $add, $width dp, ${scale}x)',
+          (tester) async {
+            late double extent;
+            await tester.pumpWidget(
+              app(
+                Builder(
+                  builder: (context) {
+                    extent = PaymentProductTile.gridExtent(
+                      context,
+                      width: width,
+                      layout: layout,
+                      mediaAspectRatio: ratio,
+                      add: add,
+                    );
+                    // Unbounded height, as in a scrolling list. The price
+                    // fits at 200%, so it keeps its full line height.
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        PaymentProductTile(
+                          name:
+                              'Es kopi susu gula aren dengan extra shot espresso',
+                          price: const Money.idr(5),
+                          icon: Icons.local_cafe_outlined,
+                          layout: layout,
+                          mediaAspectRatio: ratio,
+                          onPressed: () {},
+                          onAdd: add ? () {} : null,
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                width: width,
+                scale: scale,
+              ),
+            );
+            expect(tester.takeException(), isNull);
+            expect(
+              tester.getSize(find.byType(PaymentProductTile)).height,
+              moreOrLessEquals(extent, epsilon: 0.01),
+            );
+          },
+        );
+      }
+    }
+  });
+
   group('press, enter and page motion', () {
     testWidgets('a surface press scales to 0.98 and springs back', (
       tester,
