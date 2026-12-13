@@ -56,7 +56,7 @@ AdaptiveNavShell(
 
 ## Variants
 
-Variants: sidebar, phone drawer.
+Variants: sidebar, phone drawer, phone bottom bar and rail.
 
 ### Behavior
 
@@ -71,6 +71,24 @@ By default the app bar spans the window above the sidebar, and one `breakpoint` 
 
 - `appBarPlacement` applies while the sidebar shows. `content` moves the app bar to the top of the content column, so the sidebar and its `sidebarHeader` run full height. `none` drops it, and the body owns its top edge, the status bar inset and the status bar icon style (wrap it in `AnnotatedRegion<SystemUiOverlayStyle>`). Changing the placement while the sidebar shows rebuilds the body, as crossing the breakpoint does. Below the breakpoint the app bar always stays, because it holds the menu button.
 - `splitBreakpoint` sets the window width at which the body may show panes side by side. It defaults to `breakpoint`. The shell lays nothing out with it: read `AdaptiveNavShell.layoutOf(context)` in the body, which reports `sidebar` and `split`.
+
+### Bottom bar and rail
+
+`compactNavigation: AdaptiveNavCompactNavigation.bar` replaces the drawer below the breakpoint. Phones get a bottom bar with every destination; from `railBreakpoint` (600 dp) or on a window under 480 dp tall, such as a phone on its side, a rail sits at the start edge instead. The app bar keeps its title and actions but has no menu button. Section titles are dropped in the bar and rail, so keep three to five destinations. The default stays `drawer`.
+
+```dart
+AdaptiveNavShell(
+  title: const Text('Register'),
+  sections: sections,
+  selectedId: selected,
+  onSelected: (item) => setState(() => selected = item.id),
+  compactNavigation: AdaptiveNavCompactNavigation.bar,
+  railBreakpoint: 840, // keep the bottom bar on an upright tablet
+  body: body,
+);
+```
+
+Each destination is an icon over its label, at least 56 dp tall. The selected one gets the accent color, heading weight and a muted pill behind the icon. Labels grow with the user's text up to 1.6× and then shrink to fit rather than clip; the full label, badge and disabled reason are always spoken.
 
 A register that keeps the drawer on an upright 800 dp tablet but still shows the order beside the menu:
 
@@ -96,6 +114,7 @@ AdaptiveNavShell(
 | Situation | Variant / composition | Payment example |
 | --- | --- | --- |
 | Example component sections | sidebar | Keep selected item and host destination synchronized; collapse when space breaks. |
+| Three to five top-level sections used all day, such as a register | `compactNavigation: bar` | Kasir, Riwayat and Demo along the bottom of a phone. |
 
 Use Tabs for alternate views of the same data.
 
@@ -118,11 +137,11 @@ The host supplies the selected destination and handles changes. Disabled destina
 
 ## Accessibility
 
-Selected destinations expose their selected state. Hidden drawer items are removed from the focus order.
+Selected destinations expose their selected state. Hidden drawer items are removed from the focus order. Bar and rail destinations are 48 dp targets or larger and announce their badge and disabled reason with the label.
 
 ## API
 
-<Props names={["AdaptiveNavShell", "AdaptiveNavAppBarPlacement", "AdaptiveNavLayout", "NavSidebar", "PaymentNavSection", "PaymentNavItem"]} />
+<Props names={["AdaptiveNavShell", "AdaptiveNavCompactNavigation", "AdaptiveNavAppBarPlacement", "AdaptiveNavLayout", "NavSidebar", "PaymentNavSection", "PaymentNavItem"]} />
 
 ## See also
 

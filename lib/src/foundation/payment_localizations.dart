@@ -1075,6 +1075,21 @@ class PaymentLocalizations {
     PaymentSyncState.needsAttention => _k('Sync failed', 'Gagal sinkron'),
   };
 
+  /// Connection label of a sync badge: offline or online, with the number
+  /// of records waiting to upload.
+  String syncConnection({required bool online, required int pending}) {
+    final state = online ? 'Online' : 'Offline';
+    return switch ((online, pending)) {
+      (_, > 0) => _k('$state · $pending pending', '$state · $pending tertunda'),
+      (true, _) => _k('Online · synced', 'Online · tersinkron'),
+      (false, _) => state,
+    };
+  }
+
+  /// Spoken label of a sync badge that opens sync details.
+  String syncStatusLabel(String status) =>
+      _k('Sync status: $status', 'Status sinkronisasi: $status');
+
   /// Short status label shared by transaction rows and details.
   String paymentStatusShort(PaymentStatus? status) => switch (status) {
     null => statusUnknownTitle,

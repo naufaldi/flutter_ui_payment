@@ -125,6 +125,53 @@ void main() {
     expect(firstLine, closeTo(15 * 1.2 * 1.4 * 20 / 15, 0.001));
   });
 
+  testWidgets('typeScaleByShortestSide steps by window, 1 at large text', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final theme = PaymentTheme.fromColorScheme(
+      ColorScheme.fromSeed(seedColor: Colors.blue),
+    ).copyWith(typeScaleByShortestSide: const {600: 1.15, 900: 1.3});
+    late double label;
+    late double scale;
+    Future<void> at(Size size, {double textScale = 1}) async {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(
+        host(
+          Builder(
+            builder: (context) {
+              label = PaymentType.of(context).label.fontSize!;
+              scale = PaymentTheme.of(context).typeScaleOf(context);
+              return const SizedBox();
+            },
+          ),
+          theme: ThemeData(extensions: [theme]),
+          textScale: textScale,
+        ),
+      );
+    }
+
+    await at(const Size(360, 640));
+    expect(label, 15);
+    // A phone on its side is wide but still a phone.
+    await at(const Size(915, 412));
+    expect(label, 15);
+    await at(const Size(800, 1280));
+    expect(label, closeTo(15 * 1.15, 0.001));
+    await at(const Size(1366, 1024));
+    expect(label, closeTo(15 * 1.3, 0.001));
+    // 1.4× is below the large-text threshold, so the step still applies.
+    await at(const Size(1280, 800), textScale: 1.4);
+    expect(scale, 1.15);
+    // At 200% the person's own scale enlarges text; the step is skipped.
+    await at(const Size(1280, 800), textScale: 2);
+    expect(scale, 1);
+    expect(label, 15);
+    // The fixed typeScale still works alone and is the base under steps.
+    expect(theme.typeScale, 1);
+  });
+
   testWidgets('typeScale does not move the 1.6× amount cap', (tester) async {
     Future<TextScaler?> scalerFor(
       double typeScale,

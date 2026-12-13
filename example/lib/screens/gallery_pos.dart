@@ -158,6 +158,7 @@ class _AmountChoiceSpecimenState extends State<_AmountChoiceSpecimen> {
       ],
       selected: _selected,
       onSelected: _enabled ? (m) => setState(() => _selected = m) : null,
+      cellKey: (o) => ValueKey('amount-${o.amount.minorUnits}-${o.label}'),
     ),
   );
 }
@@ -167,7 +168,7 @@ class _SyncBadgeSpecimen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Entry(
-    name: 'PaymentSyncBadge · variants',
+    name: 'PaymentSyncBadge · connection · variants',
     child: Wrap(
       spacing: PaymentTheme.of(context).spacing,
       runSpacing: PaymentTheme.of(context).spacing,
@@ -176,6 +177,22 @@ class _SyncBadgeSpecimen extends StatelessWidget {
         const PaymentSyncBadge(
           PaymentSyncState.savedOnDevice,
           label: 'Offline · 2',
+        ),
+        const PaymentSyncBadge.connection(online: false),
+        const PaymentSyncBadge.connection(online: false, pending: 2),
+        const PaymentSyncBadge.connection(online: true),
+        const PaymentSyncBadge.connection(online: true, pending: 3),
+        const PaymentSyncBadge.connection(online: true, syncing: true),
+        PaymentSyncBadge.connection(
+          key: const ValueKey('sync-status'),
+          online: false,
+          pending: 2,
+          label: 'Offline · 2',
+          onPressed: () => _galleryFeedback(
+            context,
+            'Open sync details',
+            'Buka detail sinkronisasi',
+          ),
         ),
       ],
     ),

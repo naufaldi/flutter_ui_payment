@@ -205,6 +205,16 @@ ThemeData(
 
 `typeScale` is a design size, not an accessibility setting. It stacks with the user's text scale, but the large-text layouts (above 1.5×) and the 1.6× amount cap follow only the user's setting. Spacing and 48 dp targets do not change. Keep it at 1 on phones, where 200% text must still fit 320 dp.
 
+To keep one theme for every window, give the scale by size instead of swapping themes in `MaterialApp.builder`:
+
+```dart
+final tokens = base.copyWith(
+  typeScaleByShortestSide: const {600: 1.15}, // tablets; phones keep typeScale (1)
+);
+```
+
+The largest step whose shortest side fits applies, so a phone on its side keeps its phone scale. While the user's large-text setting applies (`PaymentType.isLarge`, above 1.5×) the steps are skipped and `typeScale` is used, because the person's own scale already enlarges the text. Read the scale in use with `PaymentTheme.of(context).typeScaleOf(context)`.
+
 Where one screen needs a different heading than the scale gives, the section-like widgets take a style: `PaymentSection.titleStyle`, `PaymentSummary.titleStyle`, `PaymentReceipt.titleStyle` and `PaymentActionBar.totalStyle`. Each is merged over the kit role, so weight and figures stay unless you set them. `AmountText.style` also takes a size between the roles, such as a 17/24 price.
 
 When the screen already shows the total or the status, drop the repeat: `PaymentSummary(showHeadline: false)` leaves the 32 sp total to the action bar, and `PaymentReceipt` takes your own `status` header (for example "Saved on this device") or `showStatus: false`.

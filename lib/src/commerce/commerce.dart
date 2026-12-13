@@ -32,38 +32,125 @@ enum PaymentSyncState {
 /// A [PaymentBadge] for a [PaymentSyncState], with a fixed tone and icon for
 /// each state so every screen says the same thing the same way.
 ///
+/// [PaymentSyncBadge.connection] shows the device's connection instead, for
+/// an app bar: offline or online, with the number of records waiting to
+/// upload, or syncing.
+///
 /// [label] shows a shorter text, such as "Offline" on a narrow app bar; the
-/// full state is always the spoken label.
+/// full state is always the spoken label. With [onPressed], such as opening
+/// a sync details sheet, the badge is a button with a 48 dp target.
 class PaymentSyncBadge extends StatelessWidget {
-  const PaymentSyncBadge(this.state, {super.key, this.label});
+  const PaymentSyncBadge(
+    PaymentSyncState this.state, {
+    super.key,
+    this.label,
+    this.onPressed,
+  }) : online = null,
+       pending = 0,
+       syncing = false;
 
-  final PaymentSyncState state;
+  /// The connection state: [online] or offline, how many records are
+  /// [pending] upload, and whether they are [syncing] now (shown only while
+  /// online). The host owns all three.
+  const PaymentSyncBadge.connection({
+    super.key,
+    required bool this.online,
+    this.pending = 0,
+    this.syncing = false,
+    this.label,
+    this.onPressed,
+  }) : state = null,
+       assert(pending >= 0, 'pending must not be negative');
 
-  /// Short visible text. Defaults to the full state label.
+  /// The record's state. Null for [PaymentSyncBadge.connection].
+  final PaymentSyncState? state;
+
+  /// Whether the device is connected. Null for a record's [state].
+  final bool? online;
+
+  /// Records waiting to upload. Connection badges only.
+  final int pending;
+
+  /// Records are uploading now. Connection badges only.
+  final bool syncing;
+
+  /// Short visible text. Defaults to the full label.
   final String? label;
+
+  /// Makes the badge a button, such as one that opens sync details.
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final full = PaymentLocalizations.of(context).syncState(state);
-    final (tone, icon) = switch (state) {
+    final l10n = PaymentLocalizations.of(context);
+    final state = this.state;
+    final online = this.online;
+    final (tone, icon, full) = switch (state) {
       PaymentSyncState.savedOnDevice => (
         StatusTone.warning,
         Icons.phone_android,
+        l10n.syncState(state!),
       ),
-      PaymentSyncState.syncing => (StatusTone.info, Icons.sync),
+      PaymentSyncState.syncing => (
+        StatusTone.info,
+        Icons.sync,
+        l10n.syncState(state!),
+      ),
       PaymentSyncState.synced => (
         StatusTone.success,
         Icons.cloud_done_outlined,
+        l10n.syncState(state!),
       ),
       PaymentSyncState.needsAttention => (
         StatusTone.danger,
         Icons.sync_problem,
+        l10n.syncState(state!),
+      ),
+      null when online != true => (
+        StatusTone.warning,
+        Icons.cloud_off_outlined,
+        l10n.syncConnection(online: false, pending: pending),
+      ),
+      null when syncing => (
+        StatusTone.info,
+        Icons.sync,
+        l10n.syncState(PaymentSyncState.syncing),
+      ),
+      null => (
+        pending == 0 ? StatusTone.success : StatusTone.warning,
+        pending == 0 ? Icons.cloud_done_outlined : Icons.cloud_upload_outlined,
+        l10n.syncConnection(online: true, pending: pending),
       ),
     };
+    final badge = PaymentBadge(tone: tone, icon: icon, label: label ?? full);
+    final pressed = onPressed;
+    if (pressed == null) {
+      return Semantics(label: full, excludeSemantics: true, child: badge);
+    }
+    final theme = PaymentTheme.of(context);
+    final radius = theme.tagBorderRadius;
     return Semantics(
-      label: full,
+      button: true,
+      label: l10n.syncStatusLabel(full),
+      onTap: pressed,
       excludeSemantics: true,
-      child: PaymentBadge(tone: tone, icon: icon, label: label ?? full),
+      child: PaymentFocusRing(
+        radius: radius,
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: pressed,
+            focusColor: Colors.transparent,
+            // The badge stays compact; the target around it is 48 dp (B5).
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+              child: Center(widthFactor: 1, child: badge),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -671,6 +758,7 @@ class PaymentAmountChoice extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.onSelected,
+    this.cellKey,
   });
 
   /// At least one option. Give each a distinct amount or label.
@@ -683,6 +771,11 @@ class PaymentAmountChoice extends StatelessWidget {
   /// Reports the tapped option; read its [PaymentAmountOption.amount]. Null
   /// disables the options.
   final ValueChanged<PaymentAmountOption>? onSelected;
+
+  /// Key for each option's cell, such as `(o) => ValueKey(o.amount)`, so a
+  /// test can tap one amount with `find.byKey`. Return distinct keys. Null
+  /// leaves the cells unkeyed.
+  final Key Function(PaymentAmountOption option)? cellKey;
 
   @override
   Widget build(BuildContext context) {
@@ -729,6 +822,7 @@ class PaymentAmountChoice extends StatelessWidget {
               SizedBox(
                 width: cell,
                 child: _AmountCell(
+                  key: cellKey?.call(option),
                   text: text(option),
                   spoken: option.label == null
                       ? l10n.moneyFormat.spoken(option.amount)
@@ -747,6 +841,7 @@ class PaymentAmountChoice extends StatelessWidget {
 
 class _AmountCell extends StatelessWidget {
   const _AmountCell({
+    super.key,
     required this.text,
     required this.spoken,
     required this.selected,

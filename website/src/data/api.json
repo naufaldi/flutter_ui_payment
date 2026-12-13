@@ -2599,7 +2599,7 @@
   "PaymentSyncBadge": {
     "kind": "class",
     "file": "lib/src/commerce/commerce.dart",
-    "doc": "A `PaymentBadge` for a `PaymentSyncState`, with a fixed tone and icon for\neach state so every screen says the same thing the same way.\n\n`label` shows a shorter text, such as \"Offline\" on a narrow app bar; the\nfull state is always the spoken label.",
+    "doc": "A `PaymentBadge` for a `PaymentSyncState`, with a fixed tone and icon for\neach state so every screen says the same thing the same way.\n\n`PaymentSyncBadge.connection` shows the device's connection instead, for\nan app bar: offline or online, with the number of records waiting to\nupload, or syncing.\n\n`label` shows a shorter text, such as \"Offline\" on a narrow app bar; the\nfull state is always the spoken label. With `onPressed`, such as opening\na sync details sheet, the badge is a button with a 48 dp target.",
     "extends": "StatelessWidget",
     "constructors": [
       {
@@ -2608,14 +2608,14 @@
         "params": [
           {
             "name": "state",
-            "type": "PaymentSyncState",
+            "type": "PaymentSyncState?",
             "required": true,
             "default": null,
             "named": false,
             "viaThis": true,
             "isSuper": false,
             "fieldName": "state",
-            "doc": ""
+            "doc": "The record's state. Null for `PaymentSyncBadge.connection`."
           },
           {
             "name": "label",
@@ -2626,10 +2626,83 @@
             "viaThis": true,
             "isSuper": false,
             "fieldName": "label",
-            "doc": "Short visible text. Defaults to the full state label."
+            "doc": "Short visible text. Defaults to the full label."
+          },
+          {
+            "name": "onPressed",
+            "type": "VoidCallback?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "onPressed",
+            "doc": "Makes the badge a button, such as one that opens sync details."
           }
         ],
         "doc": ""
+      },
+      {
+        "name": "PaymentSyncBadge.connection",
+        "factory": false,
+        "params": [
+          {
+            "name": "online",
+            "type": "bool?",
+            "required": true,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "online",
+            "doc": "Whether the device is connected. Null for a record's `state`."
+          },
+          {
+            "name": "pending",
+            "type": "int",
+            "required": false,
+            "default": "0",
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "pending",
+            "doc": "Records waiting to upload. Connection badges only."
+          },
+          {
+            "name": "syncing",
+            "type": "bool",
+            "required": false,
+            "default": "false",
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "syncing",
+            "doc": "Records are uploading now. Connection badges only."
+          },
+          {
+            "name": "label",
+            "type": "String?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "label",
+            "doc": "Short visible text. Defaults to the full label."
+          },
+          {
+            "name": "onPressed",
+            "type": "VoidCallback?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "onPressed",
+            "doc": "Makes the badge a button, such as one that opens sync details."
+          }
+        ],
+        "doc": "The connection state: `online` or offline, how many records are\n`pending` upload, and whether they are `syncing` now (shown only while\nonline). The host owns all three."
       }
     ],
     "getters": [],
@@ -2639,15 +2712,43 @@
         "name": "state",
         "kind": "field",
         "static": false,
-        "type": "PaymentSyncState",
-        "doc": ""
+        "type": "PaymentSyncState?",
+        "doc": "The record's state. Null for `PaymentSyncBadge.connection`."
+      },
+      {
+        "name": "online",
+        "kind": "field",
+        "static": false,
+        "type": "bool?",
+        "doc": "Whether the device is connected. Null for a record's `state`."
+      },
+      {
+        "name": "pending",
+        "kind": "field",
+        "static": false,
+        "type": "int",
+        "doc": "Records waiting to upload. Connection badges only."
+      },
+      {
+        "name": "syncing",
+        "kind": "field",
+        "static": false,
+        "type": "bool",
+        "doc": "Records are uploading now. Connection badges only."
       },
       {
         "name": "label",
         "kind": "field",
         "static": false,
         "type": "String?",
-        "doc": "Short visible text. Defaults to the full state label."
+        "doc": "Short visible text. Defaults to the full label."
+      },
+      {
+        "name": "onPressed",
+        "kind": "field",
+        "static": false,
+        "type": "VoidCallback?",
+        "doc": "Makes the badge a button, such as one that opens sync details."
       }
     ],
     "copyWith": null
@@ -3145,6 +3246,17 @@
             "isSuper": false,
             "fieldName": "onSelected",
             "doc": "Reports the tapped option; read its `PaymentAmountOption.amount`. Null\ndisables the options."
+          },
+          {
+            "name": "cellKey",
+            "type": "Key Function(PaymentAmountOption option)?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "cellKey",
+            "doc": "Key for each option's cell, such as `(o) => ValueKey(o.amount)`, so a\ntest can tap one amount with `find.byKey`. Return distinct keys. Null\nleaves the cells unkeyed."
           }
         ],
         "doc": ""
@@ -7517,6 +7629,22 @@
         "doc": "Full label of a record's sync state."
       },
       {
+        "name": "syncConnection",
+        "kind": "method",
+        "static": false,
+        "type": "String",
+        "signature": "String syncConnection({required bool online, required int pending})",
+        "doc": "Connection label of a sync badge: offline or online, with the number\nof records waiting to upload."
+      },
+      {
+        "name": "syncStatusLabel",
+        "kind": "method",
+        "static": false,
+        "type": "String",
+        "signature": "String syncStatusLabel(String status)",
+        "doc": "Spoken label of a sync badge that opens sync details."
+      },
+      {
         "name": "paymentStatusShort",
         "kind": "method",
         "static": false,
@@ -8045,7 +8173,18 @@
             "viaThis": true,
             "isSuper": false,
             "fieldName": "typeScale",
-            "doc": "Multiplies every `PaymentType` role's size and line height, for layouts\nread from further away such as a counter tablet: 1.2 turns 15 sp rows\ninto 18 sp. Default 1, the phone sizes.\n\nIt is a design size, not an accessibility one: it stacks with the\nuser's text scale, while the 1.5× large-text layouts\n(`PaymentType.isLarge`) and the 1.6× amount cap still follow only the\nuser's setting. Tap targets and spacing do not change. Set it only for\nwide layouts; phones keep 1 so 200% text still fits 320 dp (B4)."
+            "doc": "Multiplies every `PaymentType` role's size and line height, for layouts\nread from further away such as a counter tablet: 1.2 turns 15 sp rows\ninto 18 sp. Default 1, the phone sizes.\n\nIt is a design size, not an accessibility one: it stacks with the\nuser's text scale, while the 1.5× large-text layouts\n(`PaymentType.isLarge`) and the 1.6× amount cap still follow only the\nuser's setting. Tap targets and spacing do not change. Set it only for\nwide layouts; phones keep 1 so 200% text still fits 320 dp (B4).\n\nWith `typeScaleByShortestSide` set, this is the phone scale below the\nsmallest step. Read the scale in use with `typeScaleOf`."
+          },
+          {
+            "name": "typeScaleByShortestSide",
+            "type": "Map<int, double>?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "typeScaleByShortestSide",
+            "doc": "Type scales by window size, so one theme serves phones and tablets:\n`{600: 1.15}` uses 1.15 once the window's shortest side reaches 600 dp\nand `typeScale` below that. The largest key that fits wins.\n\nThe shortest side, not the width, so a phone turned on its side keeps\nits phone scale. While the user's large-text setting applies\n(`PaymentType.isLarge`) the steps are skipped and `typeScale` is used:\nthe person's own scale already enlarges the text, and stacking a tablet\nstep on 200% would break words. Default null: `typeScale` everywhere."
           },
           {
             "name": "amountWeight",
@@ -8334,7 +8473,15 @@
         "kind": "field",
         "static": false,
         "type": "double",
-        "doc": "Multiplies every `PaymentType` role's size and line height, for layouts\nread from further away such as a counter tablet: 1.2 turns 15 sp rows\ninto 18 sp. Default 1, the phone sizes.\n\nIt is a design size, not an accessibility one: it stacks with the\nuser's text scale, while the 1.5× large-text layouts\n(`PaymentType.isLarge`) and the 1.6× amount cap still follow only the\nuser's setting. Tap targets and spacing do not change. Set it only for\nwide layouts; phones keep 1 so 200% text still fits 320 dp (B4)."
+        "doc": "Multiplies every `PaymentType` role's size and line height, for layouts\nread from further away such as a counter tablet: 1.2 turns 15 sp rows\ninto 18 sp. Default 1, the phone sizes.\n\nIt is a design size, not an accessibility one: it stacks with the\nuser's text scale, while the 1.5× large-text layouts\n(`PaymentType.isLarge`) and the 1.6× amount cap still follow only the\nuser's setting. Tap targets and spacing do not change. Set it only for\nwide layouts; phones keep 1 so 200% text still fits 320 dp (B4).\n\nWith `typeScaleByShortestSide` set, this is the phone scale below the\nsmallest step. Read the scale in use with `typeScaleOf`."
+      },
+      {
+        "name": "typeScaleOf",
+        "kind": "method",
+        "static": false,
+        "type": "double",
+        "signature": "double typeScaleOf(BuildContext context)",
+        "doc": "The type scale for this window: `typeScale`, or the matching\n`typeScaleByShortestSide` step at normal text sizes. `PaymentType` and\n`amountStyle` use it."
       },
       {
         "name": "amountWeight",
@@ -8442,7 +8589,7 @@
         "static": false,
         "type": "TextStyle",
         "signature": "TextStyle amountStyle( BuildContext context, { @Deprecated( 'Row amounts use PaymentType.of(context).label with tabular figures (AmountText does this).', ) bool large = true, })",
-        "doc": "Text style for amounts: the 32/36 display total when `large`, otherwise\na 15/20 row amount, both times `typeScale`. Both use `amountWeight` and\ntabular figures, and the host's font unless `amountFontFamily` is set.\nSame as `PaymentType.of(context).display`."
+        "doc": "Text style for amounts: the 32/36 display total when `large`, otherwise\na 15/20 row amount, both times `typeScaleOf`. Both use `amountWeight` and\ntabular figures, and the host's font unless `amountFontFamily` is set.\nSame as `PaymentType.of(context).display`."
       }
     ],
     "copyWith": [
@@ -8464,6 +8611,7 @@
       "sheetRadius",
       "spacing",
       "typeScale",
+      "typeScaleByShortestSide",
       "amountWeight",
       "amountFontFamily",
       "border",
@@ -8723,7 +8871,7 @@
   "PaymentType": {
     "kind": "class",
     "file": "lib/src/foundation/payment_type.dart",
-    "doc": "Public type foundation: nine closed roles, seven sizes and two weights.\nEvery role inherits the host font. Choose a role for hierarchy; there is\nno weight modifier. Use `tabular` for numbers and `reference` for IDs.\n\nThe sizes below are phone sizes. `PaymentTheme.typeScale` multiplies all\nof them, for example on a tablet.",
+    "doc": "Public type foundation: nine closed roles, seven sizes and two weights.\nEvery role inherits the host font. Choose a role for hierarchy; there is\nno weight modifier. Use `tabular` for numbers and `reference` for IDs.\n\nThe sizes below are phone sizes. `PaymentTheme.typeScaleOf` multiplies all\nof them, for example on a tablet.",
     "extends": null,
     "constructors": [
       {
@@ -12635,7 +12783,7 @@
   "AdaptiveNavShell": {
     "kind": "class",
     "file": "lib/src/navigation/navigation.dart",
-    "doc": "App shell that shows `NavSidebar` permanently when the window is at\nleast `breakpoint` wide, and in a modal drawer behind a menu button when\nit is narrower.\n\nThe drawer closes with the scrim, Back or Escape, and focus returns to\nthe menu button afterwards. While closed, its items are not in the tree,\nso Tab never lands on something off-screen.\n\nWith the sidebar showing, `appBarPlacement` can move the app bar into the\ncontent column, so the sidebar runs full height, or drop it. Below the\n`breakpoint` the app bar always stays, because it holds the menu button.\n\n`splitBreakpoint` sets, separately from `breakpoint`, the window width at\nwhich the body should place panes side by side. The shell lays nothing\nout with it; the body reads it, with the sidebar state, from\n`AdaptiveNavShell.layoutOf`.",
+    "doc": "App shell that shows `NavSidebar` permanently when the window is at\nleast `breakpoint` wide, and in a modal drawer behind a menu button when\nit is narrower.\n\nThe drawer closes with the scrim, Back or Escape, and focus returns to\nthe menu button afterwards. While closed, its items are not in the tree,\nso Tab never lands on something off-screen.\n\nWith the sidebar showing, `appBarPlacement` can move the app bar into the\ncontent column, so the sidebar runs full height, or drop it. Below the\n`breakpoint` the app bar always stays, because it holds the menu button.\n\nWith `compactNavigation` set to `AdaptiveNavCompactNavigation.bar`, the\nnarrow layout shows its destinations in a bottom bar instead of a drawer,\nand in a rail at the start edge once the window is `railBreakpoint` wide\nor shorter than 480 dp, such as a phone on its side. Section titles,\n`sidebarHeader` and `sidebarFooter` are not shown there, and a disabled\ndestination's reason is spoken but not shown, so keep the bar to three\nto five short, enabled destinations.\n\n`splitBreakpoint` sets, separately from `breakpoint`, the window width at\nwhich the body should place panes side by side. The shell lays nothing\nout with it; the body reads it, with the sidebar state, from\n`AdaptiveNavShell.layoutOf`.",
     "extends": "StatefulWidget",
     "constructors": [
       {
@@ -12773,6 +12921,28 @@
             "isSuper": false,
             "fieldName": "splitBreakpoint",
             "doc": "Window width at which `AdaptiveNavLayout.split` turns true. Defaults to\n`breakpoint`. A smaller value lets an upright tablet keep the drawer and\nstill show two panes."
+          },
+          {
+            "name": "compactNavigation",
+            "type": "AdaptiveNavCompactNavigation",
+            "required": false,
+            "default": "AdaptiveNavCompactNavigation.drawer",
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "compactNavigation",
+            "doc": "How destinations show below `breakpoint`. Defaults to a drawer behind\na menu button."
+          },
+          {
+            "name": "railBreakpoint",
+            "type": "double",
+            "required": false,
+            "default": "600",
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "railBreakpoint",
+            "doc": "With `AdaptiveNavCompactNavigation.bar`, the window width from which a\nrail replaces the bottom bar. Windows under 480 dp tall use the rail at\nany width. Set it to `breakpoint` to keep the bar on an upright tablet."
           }
         ],
         "doc": ""
@@ -12874,9 +13044,38 @@
         "static": false,
         "type": "double?",
         "doc": "Window width at which `AdaptiveNavLayout.split` turns true. Defaults to\n`breakpoint`. A smaller value lets an upright tablet keep the drawer and\nstill show two panes."
+      },
+      {
+        "name": "compactNavigation",
+        "kind": "field",
+        "static": false,
+        "type": "AdaptiveNavCompactNavigation",
+        "doc": "How destinations show below `breakpoint`. Defaults to a drawer behind\na menu button."
+      },
+      {
+        "name": "railBreakpoint",
+        "kind": "field",
+        "static": false,
+        "type": "double",
+        "doc": "With `AdaptiveNavCompactNavigation.bar`, the window width from which a\nrail replaces the bottom bar. Windows under 480 dp tall use the rail at\nany width. Set it to `breakpoint` to keep the bar on an upright tablet."
       }
     ],
     "copyWith": null
+  },
+  "AdaptiveNavCompactNavigation": {
+    "kind": "enum",
+    "file": "lib/src/navigation/navigation.dart",
+    "doc": "How `AdaptiveNavShell` shows destinations below its breakpoint.",
+    "values": [
+      {
+        "name": "drawer",
+        "doc": "A modal drawer behind a menu button in the app bar."
+      },
+      {
+        "name": "bar",
+        "doc": "A bottom bar, or a rail on wider or short windows."
+      }
+    ]
   },
   "AdaptiveNavAppBarPlacement": {
     "kind": "enum",
@@ -12916,7 +13115,7 @@
             "viaThis": true,
             "isSuper": false,
             "fieldName": "sidebar",
-            "doc": "The permanent sidebar shows; below the breakpoint it is a drawer."
+            "doc": "The permanent sidebar shows. Below the breakpoint destinations are in\na drawer, or in a bottom bar or rail with\n`AdaptiveNavCompactNavigation.bar`."
           },
           {
             "name": "split",
@@ -12947,7 +13146,7 @@
         "kind": "field",
         "static": false,
         "type": "bool",
-        "doc": "The permanent sidebar shows; below the breakpoint it is a drawer."
+        "doc": "The permanent sidebar shows. Below the breakpoint destinations are in\na drawer, or in a bottom bar or rail with\n`AdaptiveNavCompactNavigation.bar`."
       },
       {
         "name": "split",

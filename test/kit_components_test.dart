@@ -461,6 +461,134 @@ void main() {
       expect(tester.getRect(find.byType(NavSidebar)).top, 56);
     });
 
+    testWidgets('bar mode: bottom bar on phones, rail when wide or short', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final handle = tester.ensureSemantics();
+      final picked = <String>[];
+      Widget barShell({double railBreakpoint = 600, double scale = 1}) =>
+          MediaQuery(
+            data: MediaQueryData.fromView(
+              tester.view,
+            ).copyWith(textScaler: TextScaler.linear(scale)),
+            child: app(
+              AdaptiveNavShell(
+                title: const Text('Shell'),
+                sections: sections,
+                selectedId: 'a',
+                onSelected: (item) => picked.add(item.id),
+                compactNavigation: AdaptiveNavCompactNavigation.bar,
+                railBreakpoint: railBreakpoint,
+                body: const Text('Body'),
+              ),
+            ),
+          );
+
+      // Phone: no menu button; every destination sits along the bottom.
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pumpWidget(barShell());
+      expect(find.byTooltip('Open navigation'), findsNothing);
+      for (final label in ['Home', 'History', 'Limits']) {
+        expect(tester.getRect(find.text(label)).bottom, greaterThan(780));
+      }
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Home')),
+        isSemantics(isSelected: true, isButton: true, hasTapAction: true),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Limits, Verify first')),
+        isSemantics(isButton: true, isEnabled: false, hasEnabledState: true),
+      );
+      final history = find.ancestor(
+        of: find.text('History'),
+        matching: find.byType(InkWell),
+      );
+      expect(tester.getSize(history).height, greaterThanOrEqualTo(48));
+      await tester.tap(find.text('Limits'), warnIfMissed: false);
+      await tester.tap(find.text('History'));
+      expect(picked, ['b']);
+
+      // Upright tablet and a phone on its side: a rail at the start edge.
+      for (final size in [const Size(800, 1280), const Size(560, 360)]) {
+        tester.view.physicalSize = size;
+        await tester.pumpWidget(barShell());
+        expect(tester.getRect(find.text('History')).right, lessThan(100));
+        expect(tester.getRect(find.text('Body')).left, greaterThan(88));
+      }
+      await tester.tap(find.text('Home'));
+      expect(picked, ['b', 'a']);
+
+      // A rail breakpoint at the sidebar's keeps the bar on the upright
+      // tablet; a short window still gets the rail.
+      tester.view.physicalSize = const Size(800, 1280);
+      await tester.pumpWidget(barShell(railBreakpoint: 840));
+      expect(tester.getRect(find.text('History')).bottom, greaterThan(1200));
+
+      // 200% text at 320 dp: labels fit their cells, nothing overflows.
+      tester.view.physicalSize = const Size(320, 640);
+      await tester.pumpWidget(barShell(scale: 2));
+      expect(tester.takeException(), isNull);
+      for (final label in ['Home', 'History', 'Limits']) {
+        final rect = tester.getRect(find.text(label));
+        expect(rect.left, greaterThanOrEqualTo(0));
+        expect(rect.right, lessThanOrEqualTo(320));
+      }
+      handle.dispose();
+    });
+
+    testWidgets('bar mode: rail takes the notch once, labels wrap by word', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      EdgeInsets? bodyPadding;
+      Widget barShell(List<PaymentNavItem> items) => app(
+        AdaptiveNavShell(
+          title: const Text('Shell'),
+          sections: [PaymentNavSection(items: items)],
+          selectedId: items.first.id,
+          onSelected: (_) {},
+          compactNavigation: AdaptiveNavCompactNavigation.bar,
+          body: Builder(
+            builder: (context) {
+              bodyPadding = MediaQuery.paddingOf(context);
+              return const Text('Body');
+            },
+          ),
+        ),
+      );
+
+      // A phone on its side with the notch on the left.
+      tester.view.physicalSize = const Size(800, 360);
+      tester.view.padding = const FakeViewPadding(left: 44, bottom: 20);
+      await tester.pumpWidget(barShell(sections.first.items));
+      expect(bodyPadding!.left, 0);
+      tester.view.resetPadding();
+
+      // Five destinations at 320 dp: a two-word label wraps onto a second
+      // line at full size instead of shrinking to fit one line.
+      tester.view.physicalSize = const Size(320, 640);
+      await tester.pumpWidget(
+        barShell([
+          for (final (id, label) in [
+            ('a', 'Home'),
+            ('b', 'Pay now'),
+            ('c', 'Cards'),
+            ('d', 'Help'),
+            ('e', 'Me'),
+          ])
+            PaymentNavItem(id: id, label: label, icon: Icons.circle),
+        ]),
+      );
+      expect(tester.takeException(), isNull);
+      final payNow = tester.getRect(find.text('Pay now'));
+      final cards = tester.getRect(find.text('Cards'));
+      expect(payNow.height, greaterThanOrEqualTo(2 * 20));
+      expect(payNow.right, lessThanOrEqualTo(cards.left));
+    });
+
     testWidgets('count badge text is at least the 12 px tag size', (
       tester,
     ) async {

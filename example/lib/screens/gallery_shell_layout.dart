@@ -11,6 +11,7 @@ class _ShellLayoutDemo extends StatefulWidget {
 
 class _ShellLayoutDemoState extends State<_ShellLayoutDemo> {
   var _placement = AdaptiveNavAppBarPlacement.content;
+  var _compact = AdaptiveNavCompactNavigation.drawer;
   String _selected = 'register';
 
   @override
@@ -18,12 +19,25 @@ class _ShellLayoutDemoState extends State<_ShellLayoutDemo> {
     final theme = PaymentTheme.of(context);
     String t(String en, String id) => _t(context, en, id);
     return _Entry(
-      name: 'AdaptiveNavShell · appBarPlacement · splitBreakpoint',
-      states: _StatePicker(
-        values: AdaptiveNavAppBarPlacement.values,
-        selected: _placement,
-        onSelected: (v) => setState(() => _placement = v),
-        label: (v) => v.name,
+      name:
+          'AdaptiveNavShell · appBarPlacement · splitBreakpoint · '
+          'compactNavigation',
+      states: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _StatePicker(
+            values: AdaptiveNavAppBarPlacement.values,
+            selected: _placement,
+            onSelected: (v) => setState(() => _placement = v),
+            label: (v) => v.name,
+          ),
+          _StatePicker(
+            values: AdaptiveNavCompactNavigation.values,
+            selected: _compact,
+            onSelected: (v) => setState(() => _compact = v),
+            label: (v) => v.name,
+          ),
+        ],
       ),
       child: Container(
         height: 360,
@@ -43,6 +57,9 @@ class _ShellLayoutDemoState extends State<_ShellLayoutDemo> {
               splitBreakpoint: 360,
               sidebarWidth: 180,
               appBarPlacement: _placement,
+              compactNavigation: _compact,
+              // The box stands in for the window: a rail from 400 dp.
+              railBreakpoint: 400,
               sidebarHeader: Text(
                 'Kopi Senja',
                 style: PaymentType.of(context).heading,

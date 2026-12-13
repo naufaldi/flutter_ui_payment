@@ -768,4 +768,81 @@ void main() {
     expect(find.byIcon(Icons.sync_problem), findsOneWidget);
     semantics.dispose();
   });
+
+  testWidgets('connection badge shows offline, online and pending', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    var opened = 0;
+    await tester.pumpWidget(
+      app(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const PaymentSyncBadge.connection(online: false),
+            const PaymentSyncBadge.connection(online: false, pending: 2),
+            const PaymentSyncBadge.connection(online: true),
+            const PaymentSyncBadge.connection(online: true, syncing: true),
+            PaymentSyncBadge.connection(
+              key: const Key('status'),
+              online: true,
+              pending: 3,
+              label: '3',
+              onPressed: () => opened++,
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(find.text('Offline'), findsOneWidget);
+    expect(find.text('Offline · 2 pending'), findsOneWidget);
+    expect(find.text('Online · synced'), findsOneWidget);
+    expect(find.text('Syncing'), findsOneWidget);
+    expect(find.byIcon(Icons.cloud_off_outlined), findsNWidgets(2));
+    expect(find.byIcon(Icons.cloud_upload_outlined), findsOneWidget);
+    // A badge without onPressed is not a button.
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Offline')),
+      isSemantics(label: 'Offline', isButton: false),
+    );
+    // The short label shows; the full status is spoken on the button.
+    final status = find.byKey(const Key('status'));
+    expect(
+      tester.getSemantics(status),
+      isSemantics(
+        label: 'Sync status: Online · 3 pending',
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
+    expect(tester.getSize(status).height, greaterThanOrEqualTo(48));
+    expect(tester.getSize(status).width, greaterThanOrEqualTo(48));
+    await tester.tap(status);
+    expect(opened, 1);
+    semantics.dispose();
+  });
+
+  testWidgets('amount cells take the host key for each option', (tester) async {
+    PaymentAmountOption? picked;
+    const options = [
+      PaymentAmountOption(Money.idr(50000), label: 'Exact'),
+      PaymentAmountOption(Money.idr(50000)),
+      PaymentAmountOption(Money.idr(100000)),
+    ];
+    await tester.pumpWidget(
+      app(
+        PaymentAmountChoice(
+          options: options,
+          selected: null,
+          onSelected: (o) => picked = o,
+          cellKey: (o) => ValueKey('${o.amount.minorUnits}-${o.label}'),
+        ),
+      ),
+    );
+    // Equal amounts stay two cells, each with its own key.
+    await tester.tap(find.byKey(const ValueKey('50000-null')));
+    expect(picked, options[1]);
+    await tester.tap(find.byKey(const ValueKey('50000-Exact')));
+    expect(picked, options[0]);
+  });
 }
