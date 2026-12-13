@@ -5,7 +5,7 @@ description: The sync state of a record kept on the device, from saved on device
 
 import Props from '../../../components/Props.astro';
 
-`PaymentSyncBadge` names where a record stands between the device and the host's server: saved on device, syncing, synced, or needing attention. Each state has a fixed tone and icon, so every screen says it the same way. The host decides the state; the kit only draws it.
+`PaymentSyncBadge` names where a record stands between the device and the host's server: saved on device, syncing, synced, or needing attention. Each state has a fixed tone and icon, so every screen says it the same way. The host decides the state; the kit only draws it. `PaymentSyncBadge.connection` shows the device instead: offline or online, how many records wait to upload, or syncing.
 
 ## Usage
 
@@ -14,6 +14,15 @@ PaymentSyncBadge(sale.syncState);
 
 // A narrow app bar: short text, full state spoken.
 PaymentSyncBadge(PaymentSyncState.savedOnDevice, label: 'Offline · 2');
+
+// An app bar chip that opens the host's sync details.
+PaymentSyncBadge.connection(
+  online: register.online,
+  pending: register.pendingSales.length,
+  syncing: register.syncing,
+  label: narrow ? 'Offline · 2' : null,
+  onPressed: () => showSyncSheet(context),
+);
 ```
 
 ## Variants
@@ -22,6 +31,10 @@ PaymentSyncBadge(PaymentSyncState.savedOnDevice, label: 'Offline · 2');
 - **Syncing** (`syncing`): info tone, sync icon.
 - **Synced** (`synced`): success tone, cloud icon.
 - **Needs attention** (`needsAttention`): danger tone, sync-problem icon, "Sync failed".
+- **Offline** (`connection(online: false)`): warning tone, cloud-off icon, "Offline" or "Offline · 2 pending".
+- **Online** (`connection(online: true)`): success tone and "Online · synced" with nothing pending; warning tone, upload icon and "Online · 3 pending" otherwise.
+- **Syncing** (`connection(online: true, syncing: true)`): info tone, sync icon. `syncing` is ignored while offline.
+- **Button**: `onPressed` makes either badge a button with a 48 dp target, for an app bar chip that opens sync details.
 - **Short label**: `label` replaces the visible text; the full state stays the spoken label.
 
 ## Which variant when
@@ -40,11 +53,11 @@ The badge is static. To show a change, rebuild it with the new state; wrap it in
 
 ## Content guidelines
 
-The default labels come from `PaymentLocalizations.syncState`. Override them in a host localizations subclass rather than passing a full `label` everywhere.
+The default labels come from `PaymentLocalizations.syncState` and `syncConnection`. Override them in a host localizations subclass rather than passing a full `label` everywhere.
 
 ## Accessibility
 
-The badge speaks the full state even with a short visible label. Color is never the only signal: each state has its own icon and text.
+The badge speaks the full state even with a short visible label. With `onPressed` it is a button that says "Sync status: Offline · 2 pending"; without it, it is not announced as a button. Color is never the only signal: each state has its own icon and text.
 
 ## API
 

@@ -6,7 +6,7 @@ import 'payment_theme.dart';
 /// Every role inherits the host font. Choose a role for hierarchy; there is
 /// no weight modifier. Use [tabular] for numbers and [reference] for IDs.
 ///
-/// The sizes below are phone sizes. [PaymentTheme.typeScale] multiplies all
+/// The sizes below are phone sizes. [PaymentTheme.typeScaleOf] multiplies all
 /// of them, for example on a tablet.
 @immutable
 class PaymentType {
@@ -30,6 +30,7 @@ class PaymentType {
   factory PaymentType.of(BuildContext context) {
     final theme = PaymentTheme.of(context);
     final host = Theme.of(context).textTheme.bodyMedium;
+    final scale = theme.typeScaleOf(context);
     // PaymentTheme.typeScale grows size and line together, so the leading
     // ratio of each role stays the same.
     TextStyle role(
@@ -38,7 +39,7 @@ class PaymentType {
       FontWeight weight = FontWeight.w400,
       Color? color,
     }) => TextStyle(
-      fontSize: size * theme.typeScale,
+      fontSize: size * scale,
       height: line / size,
       fontWeight: weight,
       letterSpacing: 0,
@@ -80,7 +81,7 @@ class PaymentType {
   static double firstLineHeight(BuildContext context) =>
       MediaQuery.textScalerOf(
         context,
-      ).scale(15 * PaymentTheme.of(context).typeScale) *
+      ).scale(15 * PaymentTheme.of(context).typeScaleOf(context)) *
       20 /
       15;
 

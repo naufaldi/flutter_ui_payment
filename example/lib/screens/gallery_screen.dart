@@ -762,7 +762,8 @@ class _ThemeShapeRolesDemo extends StatelessWidget {
   }
 }
 
-/// D147: a counter-tablet theme grows every type role with `typeScale`,
+/// D147: a counter-tablet theme grows every type role with `typeScale`;
+/// D151 lets one theme step it by window size with `typeScaleByShortestSide`,
 /// paints a darker `canvas` behind surface panels, and lets the summary and
 /// receipt drop what the screen already shows.
 class _TabletSizingDemo extends StatelessWidget {
@@ -847,6 +848,15 @@ class _TabletSizingDemo extends StatelessWidget {
               canvas: Color.lerp(theme.surface, theme.textPrimary, 0.08),
             ),
             tablet: true,
+          ),
+          sample(
+            _t(
+              context,
+              'By window (D151): 1.15× from a 600 dp shortest side, 1× on phones and at large text',
+              'Per jendela (D151): 1,15× mulai sisi terpendek 600 dp, 1× di ponsel dan teks besar',
+            ),
+            theme.copyWith(typeScaleByShortestSide: const {600: 1.15}),
+            tablet: false,
           ),
         ],
       ),

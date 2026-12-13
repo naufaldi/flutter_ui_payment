@@ -36,6 +36,21 @@ const PaymentAmountChoice(
 
 All options share one width, sized to the longest label, and wrap into as many rows as they need. A null `onSelected` disables them.
 
+`cellKey` keys each option's cell, so a test taps one amount without depending on the money format:
+
+```dart
+PaymentAmountChoice(
+  options: options,
+  selected: tendered,
+  onSelected: (option) => setState(() => tendered = option),
+  cellKey: (option) => ValueKey('tender-${option.amount.minorUnits}-${option.label}'),
+);
+// In a widget test:
+await tester.tap(find.byKey(const ValueKey('tender-50000-null')));
+```
+
+Return distinct keys; include the label when two options share an amount.
+
 ## Variants
 
 - **Formatted amount** (default): the option shows the amount in the active locale's money format.

@@ -47,6 +47,7 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
     this.sheetRadius,
     this.spacing = 8,
     this.typeScale = 1,
+    this.typeScaleByShortestSide,
     this.amountWeight = FontWeight.w600,
     this.amountFontFamily,
     this._border,
@@ -174,7 +175,45 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
   /// ([PaymentType.isLarge]) and the 1.6× amount cap still follow only the
   /// user's setting. Tap targets and spacing do not change. Set it only for
   /// wide layouts; phones keep 1 so 200% text still fits 320 dp (B4).
+  ///
+  /// With [typeScaleByShortestSide] set, this is the phone scale below the
+  /// smallest step. Read the scale in use with [typeScaleOf].
   final double typeScale;
+
+  /// Type scales by window size, so one theme serves phones and tablets:
+  /// `{600: 1.15}` uses 1.15 once the window's shortest side reaches 600 dp
+  /// and [typeScale] below that. The largest key that fits wins.
+  ///
+  /// The shortest side, not the width, so a phone turned on its side keeps
+  /// its phone scale. While the user's large-text setting applies
+  /// ([PaymentType.isLarge]) the steps are skipped and [typeScale] is used:
+  /// the person's own scale already enlarges the text, and stacking a tablet
+  /// step on 200% would break words. Default null: [typeScale] everywhere.
+  final Map<int, double>? typeScaleByShortestSide;
+
+  /// The type scale for this window: [typeScale], or the matching
+  /// [typeScaleByShortestSide] step at normal text sizes. [PaymentType] and
+  /// [amountStyle] use it.
+  double typeScaleOf(BuildContext context) {
+    final steps = typeScaleByShortestSide;
+    if (steps == null || steps.isEmpty) return typeScale;
+    assert(
+      steps.values.every((v) => v > 0 && v < double.infinity),
+      'typeScaleByShortestSide values must be finite and positive',
+    );
+    // Same threshold as PaymentType.isLarge, read here without the import.
+    if (MediaQuery.textScalerOf(context).scale(10) > 15) return typeScale;
+    final side = MediaQuery.sizeOf(context).shortestSide;
+    int? from;
+    var scale = typeScale;
+    for (final MapEntry(key: min, value: value) in steps.entries) {
+      if (side >= min && (from == null || min > from)) {
+        from = min;
+        scale = value;
+      }
+    }
+    return scale;
+  }
 
   final FontWeight amountWeight;
   final String? amountFontFamily;
@@ -245,7 +284,7 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
   BorderRadius get sheetBorderRadius => BorderRadius.circular(_sheet);
 
   /// Text style for amounts: the 32/36 display total when [large], otherwise
-  /// a 15/20 row amount, both times [typeScale]. Both use [amountWeight] and
+  /// a 15/20 row amount, both times [typeScaleOf]. Both use [amountWeight] and
   /// tabular figures, and the host's font unless [amountFontFamily] is set.
   /// Same as `PaymentType.of(context).display`.
   TextStyle amountStyle(
@@ -256,6 +295,7 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
     bool large = true,
   }) {
     final host = Theme.of(context).textTheme.bodyMedium;
+    final typeScale = typeScaleOf(context);
     return TextStyle(
       color: textPrimary,
       fontWeight: amountWeight,
@@ -294,6 +334,7 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
     double? sheetRadius,
     double? spacing,
     double? typeScale,
+    Map<int, double>? typeScaleByShortestSide,
     FontWeight? amountWeight,
     String? amountFontFamily,
     Color? border,
@@ -321,6 +362,8 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
       sheetRadius: sheetRadius ?? this.sheetRadius,
       spacing: spacing ?? this.spacing,
       typeScale: typeScale ?? this.typeScale,
+      typeScaleByShortestSide:
+          typeScaleByShortestSide ?? this.typeScaleByShortestSide,
       amountWeight: amountWeight ?? this.amountWeight,
       amountFontFamily: amountFontFamily ?? this.amountFontFamily,
       // The raw fields, so a later textSecondary or surface override still
@@ -370,6 +413,9 @@ class PaymentTheme extends ThemeExtension<PaymentTheme> {
       ),
       spacing: lerpDouble(spacing, other.spacing, t)!,
       typeScale: lerpDouble(typeScale, other.typeScale, t)!,
+      typeScaleByShortestSide: t < 0.5
+          ? typeScaleByShortestSide
+          : other.typeScaleByShortestSide,
       amountWeight: t < 0.5 ? amountWeight : other.amountWeight,
       amountFontFamily: t < 0.5 ? amountFontFamily : other.amountFontFamily,
       border: Color.lerp(border, other.border, t),

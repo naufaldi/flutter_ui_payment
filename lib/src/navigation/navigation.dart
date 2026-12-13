@@ -273,6 +273,14 @@ class _NavTile extends StatelessWidget {
 /// content column, so the sidebar runs full height, or drop it. Below the
 /// [breakpoint] the app bar always stays, because it holds the menu button.
 ///
+/// With [compactNavigation] set to [AdaptiveNavCompactNavigation.bar], the
+/// narrow layout shows its destinations in a bottom bar instead of a drawer,
+/// and in a rail at the start edge once the window is [railBreakpoint] wide
+/// or shorter than 480 dp, such as a phone on its side. Section titles,
+/// [sidebarHeader] and [sidebarFooter] are not shown there, and a disabled
+/// destination's reason is spoken but not shown, so keep the bar to three
+/// to five short, enabled destinations.
+///
 /// [splitBreakpoint] sets, separately from [breakpoint], the window width at
 /// which the body should place panes side by side. The shell lays nothing
 /// out with it; the body reads it, with the sidebar state, from
@@ -292,6 +300,8 @@ class AdaptiveNavShell extends StatefulWidget {
     this.sidebarWidth = 280,
     this.appBarPlacement = AdaptiveNavAppBarPlacement.full,
     this.splitBreakpoint,
+    this.compactNavigation = AdaptiveNavCompactNavigation.drawer,
+    this.railBreakpoint = 600,
   });
 
   /// The layout of the nearest [AdaptiveNavShell], or null outside one.
@@ -318,8 +328,26 @@ class AdaptiveNavShell extends StatefulWidget {
   /// still show two panes.
   final double? splitBreakpoint;
 
+  /// How destinations show below [breakpoint]. Defaults to a drawer behind
+  /// a menu button.
+  final AdaptiveNavCompactNavigation compactNavigation;
+
+  /// With [AdaptiveNavCompactNavigation.bar], the window width from which a
+  /// rail replaces the bottom bar. Windows under 480 dp tall use the rail at
+  /// any width. Set it to [breakpoint] to keep the bar on an upright tablet.
+  final double railBreakpoint;
+
   @override
   State<AdaptiveNavShell> createState() => _AdaptiveNavShellState();
+}
+
+/// How [AdaptiveNavShell] shows destinations below its breakpoint.
+enum AdaptiveNavCompactNavigation {
+  /// A modal drawer behind a menu button in the app bar.
+  drawer,
+
+  /// A bottom bar, or a rail on wider or short windows.
+  bar,
 }
 
 /// Where [AdaptiveNavShell] puts its app bar while the sidebar shows.
@@ -341,7 +369,9 @@ enum AdaptiveNavAppBarPlacement {
 class AdaptiveNavLayout {
   const AdaptiveNavLayout({required this.sidebar, required this.split});
 
-  /// The permanent sidebar shows; below the breakpoint it is a drawer.
+  /// The permanent sidebar shows. Below the breakpoint destinations are in
+  /// a drawer, or in a bottom bar or rail with
+  /// [AdaptiveNavCompactNavigation.bar].
   final bool sidebar;
 
   /// The window is at least [AdaptiveNavShell.splitBreakpoint] wide, so the
@@ -397,6 +427,13 @@ class _AdaptiveNavShellState extends State<AdaptiveNavShell> {
     final placement = wide
         ? widget.appBarPlacement
         : AdaptiveNavAppBarPlacement.full;
+    final size = MediaQuery.sizeOf(context);
+    final bar =
+        !wide && widget.compactNavigation == AdaptiveNavCompactNavigation.bar;
+    final rail = bar && (width >= widget.railBreakpoint || size.height < 480);
+    final drawer = !wide && !bar;
+    final items = [for (final s in widget.sections) ...s.items];
+    void select(PaymentNavItem item) => _select(item, fromDrawer: false);
     NavSidebar sidebar({required bool fromDrawer}) => NavSidebar(
       sections: widget.sections,
       selectedId: widget.selectedId,
@@ -406,7 +443,7 @@ class _AdaptiveNavShellState extends State<AdaptiveNavShell> {
     );
     final appBar = AppBar(
       automaticallyImplyLeading: false,
-      leading: wide
+      leading: !drawer
           ? null
           : PaymentIconButton(
               focusNode: _menuFocus,
@@ -422,7 +459,7 @@ class _AdaptiveNavShellState extends State<AdaptiveNavShell> {
     return Scaffold(
       key: _scaffold,
       appBar: placement == AdaptiveNavAppBarPlacement.full ? appBar : null,
-      drawer: wide
+      drawer: !drawer
           ? null
           : Drawer(
               backgroundColor: theme.surface,
@@ -470,7 +507,306 @@ class _AdaptiveNavShellState extends State<AdaptiveNavShell> {
                 ),
               ],
             )
+          : rail
+          ? Row(
+              children: [
+                // The rail paints its surface into the notch and takes that
+                // inset itself, so the body does not pad it again.
+                ColoredBox(
+                  color: theme.surface,
+                  child: SafeArea(
+                    top: false,
+                    left: !rtl,
+                    right: rtl,
+                    child: _NavRail(
+                      items: items,
+                      selectedId: widget.selectedId,
+                      onSelected: select,
+                    ),
+                  ),
+                ),
+                VerticalDivider(width: 1, color: theme.outline),
+                Expanded(
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeLeft: !rtl,
+                    removeRight: rtl,
+                    child: body,
+                  ),
+                ),
+              ],
+            )
           : body,
+      bottomNavigationBar: bar && !rail
+          ? _NavBar(
+              items: items,
+              selectedId: widget.selectedId,
+              onSelected: select,
+            )
+          : null,
+    );
+  }
+}
+
+/// Destinations along the bottom edge: equal-width cells, each a 48 dp
+/// target or taller.
+class _NavBar extends StatelessWidget {
+  const _NavBar({
+    required this.items,
+    required this.selectedId,
+    required this.onSelected,
+  });
+
+  final List<PaymentNavItem> items;
+  final String? selectedId;
+  final ValueChanged<PaymentNavItem> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = PaymentTheme.of(context);
+    final l10n = PaymentLocalizations.of(context);
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: l10n.navigation,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: theme.surface,
+          border: Border(top: BorderSide(color: theme.outline)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: FocusTraversalGroup(
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: theme.space(PaymentSpace.inline),
+                vertical: theme.space(PaymentSpace.inline),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final item in items)
+                    Expanded(
+                      child: _NavDestination(
+                        item: item,
+                        selected: item.id == selectedId,
+                        onTap: item.enabled ? () => onSelected(item) : null,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Destinations down the start edge, for windows too wide or too short for
+/// a bottom bar. Scrolls when the destinations outgrow the height.
+class _NavRail extends StatelessWidget {
+  const _NavRail({
+    required this.items,
+    required this.selectedId,
+    required this.onSelected,
+  });
+
+  final List<PaymentNavItem> items;
+  final String? selectedId;
+  final ValueChanged<PaymentNavItem> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = PaymentTheme.of(context);
+    final l10n = PaymentLocalizations.of(context);
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: l10n.navigation,
+      child: SizedBox(
+        width: 88,
+        child: FocusTraversalGroup(
+          child: ListView(
+            padding: EdgeInsets.symmetric(
+              horizontal: theme.space(PaymentSpace.inline),
+              vertical: theme.space(PaymentSpace.related),
+            ),
+            children: [
+              for (final item in items)
+                Padding(
+                  padding: EdgeInsets.only(
+                    bottom: theme.space(PaymentSpace.inline),
+                  ),
+                  child: _NavDestination(
+                    item: item,
+                    selected: item.id == selectedId,
+                    onTap: item.enabled ? () => onSelected(item) : null,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An icon over its label, shared by the bar and the rail. Selection shows
+/// as accent color, heading weight and a muted pill behind the icon, so it
+/// never depends on the fill alone, and changes instantly like the sidebar.
+class _NavDestination extends StatelessWidget {
+  const _NavDestination({
+    required this.item,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final PaymentNavItem item;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = PaymentTheme.of(context);
+    final type = PaymentType.of(context);
+    final enabled = onTap != null;
+    final radius = theme.controlBorderRadius;
+    final foreground = selected
+        ? theme.accent
+        : enabled
+        ? theme.textPrimary
+        : theme.textSecondary;
+    final badge = item.badge;
+    return Semantics(
+      selected: selected,
+      enabled: enabled,
+      button: true,
+      label: [
+        item.label,
+        ?badge,
+        if (!enabled) ?item.disabledReason,
+      ].join(', '),
+      onTap: onTap,
+      excludeSemantics: true,
+      child: PaymentFocusRing(
+        radius: radius,
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            focusColor: Colors.transparent,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: theme.space(PaymentSpace.inline),
+                  vertical: theme.space(PaymentSpace.inline),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          key: selected
+                              ? const ValueKey('nav-selected-indicator')
+                              : null,
+                          width: 56,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? theme.surfaceMuted
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Center(
+                            child: PaymentIcon(
+                              selected
+                                  ? (item.selectedIcon ?? item.icon)
+                                  : item.icon,
+                              color: selected
+                                  ? PaymentTextColor.accent
+                                  : enabled
+                                  ? PaymentTextColor.primary
+                                  : PaymentTextColor.secondary,
+                            ),
+                          ),
+                        ),
+                        if (badge != null)
+                          PositionedDirectional(
+                            start: 34,
+                            top: -2,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: theme.accent,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                badge,
+                                textScaler: MediaQuery.textScalerOf(
+                                  context,
+                                ).clamp(maxScaleFactor: 1.3),
+                                style: type.tag.tabular.copyWith(
+                                  color: theme.onAccent,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    SizedBox(height: theme.space(PaymentSpace.inline)),
+                    // A bar cell is narrow: the label grows with the user's
+                    // text only to 1.6x, like platform tab bars, and wraps
+                    // onto a second line at word breaks. Only a single word
+                    // wider than the cell shrinks, so it never breaks
+                    // mid-word or clips. The full label is always spoken.
+                    LayoutBuilder(
+                      builder: (context, box) {
+                        final style = (selected ? type.heading : type.label)
+                            .copyWith(color: foreground);
+                        var scaler = MediaQuery.textScalerOf(
+                          context,
+                        ).clamp(maxScaleFactor: 1.6);
+                        var widest = 0.0;
+                        for (final word in item.label.split(' ')) {
+                          final painter = TextPainter(
+                            text: TextSpan(text: word, style: style),
+                            textDirection: Directionality.of(context),
+                            textScaler: scaler,
+                            maxLines: 1,
+                          )..layout();
+                          if (painter.width > widest) widest = painter.width;
+                          painter.dispose();
+                        }
+                        if (widest > box.maxWidth) {
+                          scaler = TextScaler.linear(
+                            scaler.scale(1) * box.maxWidth / widest,
+                          );
+                        }
+                        return Text(
+                          item.label,
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          textScaler: scaler,
+                          style: style,
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
