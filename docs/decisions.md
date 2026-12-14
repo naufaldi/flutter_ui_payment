@@ -1089,3 +1089,7 @@ Interrupting a running reveal reverses through a private `SpringSimulation`: `Sp
 
 - **D159: a selectable `PaymentCode` value is always a 48 dp target (#444).** Found in the review of #441. Every kind except `kbd` renders its value as `SelectableText`, whose semantics node takes a long press. An inline code was a 20 dp node (40 dp at 200% text) and failed `androidTapTargetGuideline`, with or without `onCopy`: the copy button made the row 48 dp tall, but the value stayed its own node beside it. The value now sits in a merged 48 dp band, beside the copy button when there is one, so its node is at least 48 dp tall. The code's fill keeps its size and centres in the band. A code shorter than 48 dp without a copy button grows to it: at 100% text, a medium inline code gains about 28 dp, a small one about 30 dp and a large one about 20 dp, and one-line blocks gain a few dp. Taller blocks, codes with a copy button and keys render unchanged. With `noWrap`, the scroll actions join the value's node, so a screen reader stops once on the value and can scroll it there.
 - As in D158, a switch to turn selection off was rejected: the default must meet B5 without host help.
+
+### Rakit UI 0.12.1 release
+
+- **D160: ship the receipt and code tap-target fixes as a patch (#446).** D158 and D159 fix accessibility without changing the public API. Ship to GitHub and Netlify; keep pub.dev at 0.12.0 pending a separate publication decision.
