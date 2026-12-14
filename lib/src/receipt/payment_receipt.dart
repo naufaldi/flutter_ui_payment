@@ -147,6 +147,8 @@ class _PaymentReceiptState extends State<PaymentReceipt> {
                   ),
                   // The ID and its label share the top line; the copy button
                   // centers beside them instead of pushing the ID down.
+                  // Selectable text takes a long press, so without a copy
+                  // button an empty band keeps the row a 48 dp target (#441).
                   PaymentPropertyListItem(
                     label: l10n.transactionReference,
                     value: SelectableText(
@@ -155,7 +157,7 @@ class _PaymentReceiptState extends State<PaymentReceipt> {
                       style: type.label.reference(theme),
                     ),
                     trailing: widget.onCopyTransactionId == null
-                        ? null
+                        ? const SizedBox(height: kMinInteractiveDimension)
                         : PaymentCopyButton(
                             value: data.transactionId,
                             onCopy: widget.onCopyTransactionId!,

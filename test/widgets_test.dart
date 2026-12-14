@@ -533,6 +533,34 @@ void main() {
       expect(find.text('Kopi Senja'), findsOneWidget);
     });
 
+    testWidgets('the selectable transaction ID meets the 48 dp target (#441)', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      for (final textScale in [1.0, 2.0]) {
+        for (final copy in [false, true]) {
+          await tester.pumpWidget(
+            host(
+              PaymentReceipt(
+                data: receipt,
+                onCopyTransactionId: copy ? (_) async => true : null,
+              ),
+              textScale: textScale,
+              size: const Size(1280, 800),
+            ),
+          );
+          // The ID stays selectable text, read with its label.
+          expect(find.byType(SelectableText), findsOneWidget);
+          await expectLater(
+            tester,
+            meetsGuideline(androidTapTargetGuideline),
+            reason: 'text ${textScale}x, copy button $copy',
+          );
+        }
+      }
+      semantics.dispose();
+    });
+
     testWidgets('section, receipt and bar totals take a host style', (
       tester,
     ) async {
