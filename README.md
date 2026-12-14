@@ -10,7 +10,7 @@ Targets iOS and Android, phones and tablets. The web build is a documentation pr
 
 **Docs:** https://rakit-ui.netlify.app
 
-**Release:** `0.12.0` on GitHub and `0.11.0` on pub.dev. All data in the example is synthetic. See [What is verified](#what-is-verified) for exactly what has been checked.
+**Release:** `0.12.0` on GitHub and pub.dev. All data in the example is synthetic. See [What is verified](#what-is-verified) for exactly what has been checked.
 
 ## Start here
 
@@ -58,20 +58,20 @@ When a payment request times out, the server may already have accepted it. The s
 
 ## Install
 
-To install 0.11.0 from pub.dev:
+To install 0.12.0 from pub.dev:
 
 ```sh
-flutter pub add rakit_ui:^0.11.0
+flutter pub add rakit_ui:^0.12.0
 ```
 
 Or declare the dependency directly:
 
 ```yaml
 dependencies:
-  rakit_ui: ^0.11.0
+  rakit_ui: ^0.12.0
 ```
 
-To install 0.12.0, pin the GitHub release tag:
+To install the same release from GitHub, pin the tag:
 
 ```yaml
 dependencies:
@@ -89,7 +89,7 @@ Rakit UI continues the same UI kit under the `rakit_ui` package name. Replace th
 
 ```yaml
 dependencies:
-  rakit_ui: ^0.11.0
+  rakit_ui: ^0.12.0
 ```
 
 ```dart
