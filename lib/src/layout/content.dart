@@ -347,6 +347,18 @@ class PaymentCode extends StatelessWidget {
     }
     body = Align(alignment: AlignmentDirectional.centerStart, child: body);
     if (block) body = SizedBox(width: double.infinity, child: body);
+    // Selectable text takes a long press, so its node fills a 48 dp band
+    // beside the copy button, or alone without one (#444).
+    if (kind != PaymentCodeKind.kbd) {
+      body = MergeSemantics(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: kMinInteractiveDimension,
+          ),
+          child: body,
+        ),
+      );
+    }
     if (onCopy != null) {
       body = Row(
         children: [
