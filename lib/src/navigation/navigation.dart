@@ -262,8 +262,9 @@ class _NavTile extends StatelessWidget {
 }
 
 /// App shell that shows [NavSidebar] permanently when the window is at
-/// least [breakpoint] wide, and in a modal drawer behind a menu button when
-/// it is narrower.
+/// least [breakpoint] wide and 480 dp tall, and in a modal drawer behind a
+/// menu button otherwise. A phone on its side, wide but short, keeps the
+/// compact layout.
 ///
 /// The drawer closes with the scrim, Back or Escape, and focus returns to
 /// the menu button afterwards. While closed, its items are not in the tree,
@@ -369,9 +370,9 @@ enum AdaptiveNavAppBarPlacement {
 class AdaptiveNavLayout {
   const AdaptiveNavLayout({required this.sidebar, required this.split});
 
-  /// The permanent sidebar shows. Below the breakpoint destinations are in
-  /// a drawer, or in a bottom bar or rail with
-  /// [AdaptiveNavCompactNavigation.bar].
+  /// The permanent sidebar shows. Below the breakpoint, or on a window under
+  /// 480 dp tall, destinations are in a drawer, or in a bottom bar or rail
+  /// with [AdaptiveNavCompactNavigation.bar].
   final bool sidebar;
 
   /// The window is at least [AdaptiveNavShell.splitBreakpoint] wide, so the
@@ -418,8 +419,12 @@ class _AdaptiveNavShellState extends State<AdaptiveNavShell> {
     final l10n = PaymentLocalizations.of(context);
     final theme = PaymentTheme.of(context);
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final width = MediaQuery.sizeOf(context).width;
-    final wide = width >= widget.breakpoint;
+    final size = MediaQuery.sizeOf(context);
+    final width = size.width;
+    // A phone on its side is wide but short; a sidebar would take a quarter
+    // of its height-starved screen, so it keeps the compact layout (#430).
+    final short = size.height < 480;
+    final wide = width >= widget.breakpoint && !short;
     final layout = AdaptiveNavLayout(
       sidebar: wide,
       split: width >= (widget.splitBreakpoint ?? widget.breakpoint),
@@ -427,10 +432,9 @@ class _AdaptiveNavShellState extends State<AdaptiveNavShell> {
     final placement = wide
         ? widget.appBarPlacement
         : AdaptiveNavAppBarPlacement.full;
-    final size = MediaQuery.sizeOf(context);
     final bar =
         !wide && widget.compactNavigation == AdaptiveNavCompactNavigation.bar;
-    final rail = bar && (width >= widget.railBreakpoint || size.height < 480);
+    final rail = bar && (width >= widget.railBreakpoint || short);
     final drawer = !wide && !bar;
     final items = [for (final s in widget.sections) ...s.items];
     void select(PaymentNavItem item) => _select(item, fromDrawer: false);

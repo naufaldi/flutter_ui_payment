@@ -461,6 +461,53 @@ void main() {
       expect(tester.getRect(find.byType(NavSidebar)).top, 56);
     });
 
+    testWidgets('a phone on its side keeps the compact layout (#430)', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      AdaptiveNavLayout? seen;
+      Widget wideShell(AdaptiveNavCompactNavigation mode) => app(
+        AdaptiveNavShell(
+          title: const Text('Shell'),
+          sections: sections,
+          selectedId: 'a',
+          onSelected: (_) {},
+          compactNavigation: mode,
+          railBreakpoint: 840,
+          body: Builder(
+            builder: (context) {
+              seen = AdaptiveNavShell.layoutOf(context);
+              return const Text('Body');
+            },
+          ),
+        ),
+      );
+
+      // 915 × 412: past the 840 dp breakpoint but short. Bar mode gets the
+      // rail, not the 280 dp sidebar.
+      tester.view.physicalSize = const Size(915, 412);
+      await tester.pumpWidget(wideShell(AdaptiveNavCompactNavigation.bar));
+      expect(find.byType(NavSidebar), findsNothing);
+      expect(tester.getRect(find.text('History')).right, lessThan(100));
+      expect(tester.getRect(find.text('Body')).left, greaterThan(88));
+      expect(seen!.sidebar, isFalse);
+
+      // The default drawer mode keeps its menu button there too.
+      await tester.pumpWidget(wideShell(AdaptiveNavCompactNavigation.drawer));
+      expect(find.byType(NavSidebar), findsNothing);
+      expect(find.byTooltip('Open navigation'), findsOneWidget);
+
+      // A tablet on its side, 480 dp tall and taller, keeps the sidebar.
+      for (final size in [const Size(1280, 800), const Size(915, 480)]) {
+        tester.view.physicalSize = size;
+        await tester.pumpWidget(wideShell(AdaptiveNavCompactNavigation.bar));
+        expect(find.byType(NavSidebar), findsOneWidget);
+        expect(find.byTooltip('Open navigation'), findsNothing);
+        expect(seen!.sidebar, isTrue);
+      }
+    });
+
     testWidgets('bar mode: bottom bar on phones, rail when wide or short', (
       tester,
     ) async {
