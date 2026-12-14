@@ -5,6 +5,13 @@ description: Changes in Rakit UI, copied from CHANGELOG.md in the repository.
 
 Copied verbatim from `CHANGELOG.md`.
 
+## 0.12.0
+
+- `PaymentCategoryChips.chipKey` lets widget tests find individual chips by key instead of their localized spoken labels (#431, D153).
+- Row-layout `PaymentProductTile` centers its name and price vertically when the grid cell is taller than its content (#432, D155).
+- Opt in to `PaymentRecordCard.openWholeCard` with `onOpen` to make the amount, footer badges, and gaps open the record. Use it only when the trailing and footer slots contain no interactive controls. The default keeps separate tap targets (#433, D154).
+- **Layout change:** `AdaptiveNavShell` now requires at least 480 dp of height as well as the configured width to show a sidebar. Shorter windows keep the drawer by default, or the rail in bar mode. `AdaptiveNavLayout.sidebar` follows the same rule; split layout still follows width alone (#430, D156).
+
 ## 0.11.0
 
 - Product grids can show large media and a separate `+` action on `PaymentProductTile`, size rows with `PaymentProductTile.gridExtent`, and style card edges with `PaymentTheme.cardBorder`. `PaymentCategoryChips` adds single-select categories with optional counts (#426, D150).

@@ -1075,3 +1075,7 @@ Interrupting a running reveal reverses through a private `SpringSimulation`: `Sp
 ### Short wide windows keep the compact navigation
 
 - **D156: the sidebar needs a window at least 480 dp tall (#430).** A current phone on its side is 915×412 dp, past the 840 dp `breakpoint`, so `AdaptiveNavShell` showed the sidebar across a short screen, and the Coffeeshop PoS worked around it with `breakpoint: double.infinity` under 500 dp tall. The sidebar now also needs the window to be 480 dp tall, the same rule D151 gave the rail, so a phone on its side gets the rail in bar mode or the drawer by default. A separate `sidebarMinHeight` was rejected: one height rule for both keeps the rail and sidebar consistent, and no host has asked for a different value. `AdaptiveNavLayout.sidebar` follows the new rule; `split` still follows width alone. Windows 480 dp tall or more, including every tablet, render unchanged.
+
+### Rakit UI 0.12.0 release
+
+- **D157: ship the Coffeeshop POS fixes to GitHub and Netlify (#438).** Use a minor release for the new `chipKey` and `openWholeCard` APIs. Document the new 480 dp sidebar height rule. Keep pub.dev on 0.11.0 until a separate publication request.
