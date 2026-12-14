@@ -169,6 +169,26 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('chipKey keys each chip so a test taps it by key', (
+      tester,
+    ) async {
+      final picked = <int>[];
+      await tester.pumpWidget(
+        host(
+          PaymentCategoryChips(
+            categories: categories,
+            selectedIndex: 0,
+            onSelected: picked.add,
+            chipKey: (i, c) => ValueKey('$i-${c.label}'),
+          ),
+          1,
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('2-Pastry')));
+      await tester.tap(find.byKey(const ValueKey('1-Coffee')));
+      expect(picked, [2, 1]);
+    });
+
     testWidgets('a one-letter chip with no count is still 48 dp wide', (
       tester,
     ) async {

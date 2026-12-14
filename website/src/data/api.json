@@ -23698,6 +23698,17 @@
             "isSuper": false,
             "fieldName": "onSelected",
             "doc": "Reports the chosen index. Null disables the chips."
+          },
+          {
+            "name": "chipKey",
+            "type": "Key Function(int index, PaymentCategory category)?",
+            "required": false,
+            "default": null,
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "chipKey",
+            "doc": "Key for each chip, such as `(i, c) => ValueKey('category-${c.label}')`,\nso a test can tap one category with `find.byKey` instead of its label\nor spoken count. Return distinct keys. Null leaves the chips unkeyed."
           }
         ],
         "doc": ""
