@@ -104,6 +104,38 @@ void main() {
     expect(find.byIcon(PaymentIcons.copied), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
   });
+  testWidgets('selectable code meets the 48 dp target (#444)', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final textScale in [1.0, 2.0]) {
+      for (final copy in [false, true]) {
+        await tester.pumpWidget(
+          host(
+            // The guideline skips nodes that touch the screen edge, and the
+            // column leaves the code its own height, as in a list.
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                children: [
+                  PaymentCode(
+                    'DEMO-42',
+                    onCopy: copy ? (_) async => true : null,
+                  ),
+                ],
+              ),
+            ),
+            textScale,
+          ),
+        );
+        expect(find.byType(SelectableText), findsOneWidget);
+        await expectLater(
+          tester,
+          meetsGuideline(androidTapTargetGuideline),
+          reason: 'text ${textScale}x, copy button $copy',
+        );
+      }
+    }
+    semantics.dispose();
+  });
   test('Keyboard code cannot copy', () {
     expect(
       () => PaymentCode(
