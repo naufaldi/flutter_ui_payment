@@ -1079,3 +1079,8 @@ Interrupting a running reveal reverses through a private `SpringSimulation`: `Sp
 ### Rakit UI 0.12.0 release
 
 - **D157: ship the Coffeeshop POS fixes to GitHub and Netlify (#438).** Use a minor release for the new `chipKey` and `openWholeCard` APIs. Document the new 480 dp sidebar height rule. Keep pub.dev on 0.11.0 until a separate publication request.
+
+### Receipt transaction ID tap target, 14 December 2026
+
+- **D158: the receipt's transaction ID row is always a 48 dp target (#441).** [Coffeeshop POS](https://github.com/naufaldi/coffeeshop-pos) on 0.12.0 found that `PaymentReceipt` without `onCopyTransactionId` failed `androidTapTargetGuideline`: the selectable ID gives the merged row a long-press action, and the row was only 20–23 dp tall at 100% text. The row now reserves the same 48 dp first-line band the copy button gives it, so the label and ID centre in it and the ID stays selectable. Receipts with a copy button render unchanged; receipts without one gain about 28 dp of height on that row.
+- A `selectableTransactionId` switch was rejected: the default receipt must meet B5 without host help, and once it does, turning selection off fixes nothing. A host that wants the ID read-only can still build its own receipt from `PaymentPropertyList`.
