@@ -275,6 +275,56 @@ void main() {
       );
     });
 
+    testWidgets('a short row name sits centred in its gridExtent cell', (
+      tester,
+    ) async {
+      // Issue #432: 200% text in a 440 dp cell, sized for two name lines,
+      // holding a name that takes one.
+      late double extent;
+      await tester.pumpWidget(
+        app(
+          Builder(
+            builder: (context) {
+              extent = PaymentProductTile.gridExtent(
+                context,
+                width: 440,
+                layout: PaymentProductTileLayout.row,
+                add: true,
+              );
+              return SizedBox(
+                height: extent,
+                child: PaymentProductTile(
+                  name: 'Latte',
+                  price: const Money.idr(18000),
+                  icon: Icons.local_cafe_outlined,
+                  layout: PaymentProductTileLayout.row,
+                  quantity: 1,
+                  onPressed: () {},
+                  onAdd: () {},
+                ),
+              );
+            },
+          ),
+          width: 440,
+          scale: 2,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final cell = tester.getRect(find.byType(PaymentProductTile));
+      final text = tester
+          .getRect(find.text('Latte'))
+          .expandToInclude(tester.getRect(find.byType(AmountText)));
+      // The cell keeps room for a second name line.
+      expect(cell.height - text.height, greaterThan(60));
+      for (final part in [
+        text,
+        tester.getRect(find.byIcon(Icons.local_cafe_outlined)),
+        tester.getRect(find.byType(IconButton)),
+      ]) {
+        expect(part.center.dy, moreOrLessEquals(cell.center.dy, epsilon: 0.5));
+      }
+    });
+
     // Each case: layout, aspect ratio, add button, cell width.
     const cases = [
       (PaymentProductTileLayout.stacked, null, false, 170.0),

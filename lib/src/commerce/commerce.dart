@@ -336,7 +336,8 @@ class PaymentProductTile extends StatelessWidget {
   /// the name takes all [nameMaxLines] lines and keeps room for the count
   /// badge, so no tile with these options is taller; a tile whose name is
   /// shorter, or whose price shrinks to fit a narrow cell at large text,
-  /// gets the spare height. Pass the options the grid's tiles use; [media] says whether
+  /// gets the spare height. The row layout centres its content in that
+  /// height. Pass the options the grid's tiles use; [media] says whether
   /// they show [PaymentProductTile.media] or an icon, and [add] whether they
   /// have an [onAdd] button. Recompute it when the width or text scale
   /// changes, for example in a `LayoutBuilder`.
@@ -572,7 +573,10 @@ class PaymentProductTile extends StatelessWidget {
             children: [
               if (slot != null) ...[slot, SizedBox(width: gap)],
               Expanded(
+                // Sized to the text, so in a taller grid cell it centres
+                // with the media and buttons instead of starting at the top.
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [nameText, priceText],
                 ),
