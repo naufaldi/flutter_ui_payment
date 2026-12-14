@@ -10,7 +10,7 @@ Targets iOS and Android, phones and tablets. The web build is a documentation pr
 
 **Docs:** https://rakit-ui.netlify.app
 
-**Release:** `0.11.0`. All data in the example is synthetic. See [What is verified](#what-is-verified) for exactly what has been checked.
+**Release:** `0.12.0` on GitHub and `0.11.0` on pub.dev. All data in the example is synthetic. See [What is verified](#what-is-verified) for exactly what has been checked.
 
 ## Start here
 
@@ -71,14 +71,14 @@ dependencies:
   rakit_ui: ^0.11.0
 ```
 
-If pub.dev hasn't indexed 0.11.0 yet, pin the GitHub release tag:
+To install 0.12.0, pin the GitHub release tag:
 
 ```yaml
 dependencies:
   rakit_ui:
     git:
       url: https://github.com/naufaldi/flutter_ui_payment.git
-      ref: v0.11.0
+      ref: v0.12.0
 ```
 
 Requires Dart `^3.12.0` and Flutter `>=3.44.0` (tested with Flutter 3.44.6 stable). The only dependency is the Flutter SDK.
