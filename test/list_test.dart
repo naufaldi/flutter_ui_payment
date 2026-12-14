@@ -79,6 +79,104 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a whole-card record opens from its amount, badge and gaps', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final semantics = tester.ensureSemantics();
+    var opened = 0;
+    Widget card({required bool whole, String? openLabel}) => host(
+      Padding(
+        padding: const EdgeInsets.all(16),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: PaymentRecordCard(
+            title: const Text('CS-0001'),
+            metadata: const Text('Cash'),
+            trailing: const AmountText(
+              Money.idr(48000),
+              variant: AmountTextVariant.total,
+            ),
+            footer: const PaymentBadge(
+              tone: StatusTone.warning,
+              label: 'Saved on device',
+            ),
+            openWholeCard: whole,
+            openLabel: openLabel,
+            onOpen: () => opened++,
+          ),
+        ),
+      ),
+      2,
+    );
+
+    // At 200% text the amount stacks below the body, leaving a band between.
+    await tester.pumpWidget(card(whole: false));
+    final title = tester.getRect(find.text('CS-0001'));
+    final amount = tester.getRect(find.byType(AmountText));
+    expect(amount.top, greaterThan(title.bottom));
+    final band = Offset(amount.center.dx, amount.top - 4);
+    await tester.tap(find.byType(AmountText), warnIfMissed: false);
+    await tester.tap(find.byType(PaymentBadge), warnIfMissed: false);
+    await tester.tapAt(band);
+    expect(opened, 0);
+
+    await tester.pumpWidget(card(whole: true));
+    await tester.tap(find.byType(AmountText));
+    await tester.tap(find.byType(PaymentBadge));
+    await tester.tapAt(band);
+    await tester.tap(find.text('CS-0001'));
+    expect(opened, 4);
+
+    // One focus stop and one button that speaks the amount and status.
+    final button = find.semantics.byPredicate(
+      (node) => node.getSemanticsData().flagsCollection.isButton,
+    );
+    final node = button.evaluate().single.getSemanticsData();
+    expect(node.label, contains('CS-0001'));
+    expect(node.label, contains('Saved on device'));
+    expect(node.label, contains('48'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(
+      FocusManager.instance.primaryFocus?.rect,
+      tester.getRect(find.byType(PaymentRecordCard)),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(opened, 5);
+
+    await tester.pumpWidget(card(whole: true, openLabel: 'Open sale CS-0001'));
+    expect(
+      button.evaluate().single.getSemanticsData().label,
+      'Open sale CS-0001',
+    );
+
+    // The flag keeps the 48 dp target and the card's height.
+    Widget compact({required bool whole}) => host(
+      ListView(
+        children: [
+          PaymentRecordCard(
+            title: const Text('CS-0002'),
+            style: const PaymentRecordCardStyle(inset: 0),
+            openWholeCard: whole,
+            onOpen: () {},
+          ),
+        ],
+      ),
+      1,
+    );
+    await tester.pumpWidget(compact(whole: false));
+    final bodyOnly = tester.getSize(find.byType(PaymentRecordCard)).height;
+    await tester.pumpWidget(compact(whole: true));
+    final wholeHeight = tester.getSize(find.byType(PaymentRecordCard)).height;
+    expect(wholeHeight, bodyOnly);
+    expect(wholeHeight, greaterThanOrEqualTo(48));
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
+
   testWidgets('a hugging trailing control gives unused width to the body', (
     tester,
   ) async {

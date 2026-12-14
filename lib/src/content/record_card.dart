@@ -53,8 +53,9 @@ class PaymentRecordCardStyle {
 }
 
 /// A record surface with a separately actionable body, trailing slot and footer.
-/// Only the body opens the record. Use passive widgets for the title, leading
-/// visual and metadata, and put controls in [trailing] or [footer].
+/// By default only the body opens the record. Use passive widgets for the
+/// title, leading visual and metadata, and put controls in [trailing] or
+/// [footer]. Set [openWholeCard] when those slots hold passive content.
 class PaymentRecordCard extends StatelessWidget {
   const PaymentRecordCard({
     super.key,
@@ -66,6 +67,7 @@ class PaymentRecordCard extends StatelessWidget {
     this.onOpen,
     this.openLabel,
     this.hugTrailing = false,
+    this.openWholeCard = false,
     this.style = const PaymentRecordCardStyle(),
   });
 
@@ -85,15 +87,24 @@ class PaymentRecordCard extends StatelessWidget {
   /// An independent full-width slot below a divider.
   final Widget? footer;
 
-  /// Opens the record from its body. If omitted, the body is read-only.
+  /// Opens the record from its body, or from the whole card with
+  /// [openWholeCard]. If omitted, the body is read-only.
   final VoidCallback? onOpen;
 
-  /// Replaces the open action's spoken title and metadata, when supplied.
+  /// Replaces the open action's spoken content, when supplied.
   final String? openLabel;
 
   /// Lets an inline trailing slot take only the width its child needs, up to
   /// the default one-third allocation. Stacking and tap targets are unchanged.
   final bool hugTrailing;
+
+  /// Makes the whole card, including [trailing], [footer] and the space
+  /// between them, the [onOpen] target with one focus ring. Their content
+  /// joins the open action's spoken name unless [openLabel] replaces it.
+  /// Use it only when [trailing] and [footer] are passive, such as an amount
+  /// or a status badge; a control there would be merged into the open action.
+  /// Has no effect without [onOpen].
+  final bool openWholeCard;
 
   /// Appearance overrides. Unspecified properties keep the kit defaults.
   final PaymentRecordCardStyle style;
@@ -139,35 +150,54 @@ class PaymentRecordCard extends StatelessWidget {
         ),
       ),
     );
-    if (onOpen != null) {
-      body = MergeSemantics(
-        child: Semantics(
-          button: true,
-          enabled: true,
-          label: openLabel,
-          onTap: onOpen,
-          child: PaymentFocusRing(
-            radius: radius,
-            child: InkWell(
-              borderRadius: radius,
-              excludeFromSemantics: true,
-              focusColor: Colors.transparent,
-              onTap: onOpen,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: ExcludeSemantics(
-                    excluding: openLabel != null,
-                    child: body,
-                  ),
-                ),
-              ),
-            ),
+    Widget openable(BorderRadius corners, Widget child) => MergeSemantics(
+      child: Semantics(
+        button: true,
+        enabled: true,
+        label: openLabel,
+        onTap: onOpen,
+        child: PaymentFocusRing(
+          radius: corners,
+          child: InkWell(
+            borderRadius: corners,
+            excludeFromSemantics: true,
+            focusColor: Colors.transparent,
+            onTap: onOpen,
+            child: ExcludeSemantics(excluding: openLabel != null, child: child),
           ),
         ),
+      ),
+    );
+    final wholeCard = openWholeCard && onOpen != null;
+    if (onOpen != null) {
+      body = ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        child: Align(alignment: AlignmentDirectional.centerStart, child: body),
       );
+      if (!wholeCard) body = openable(radius, body);
     }
+
+    final layout = _RecordCardLayout(
+      body: body,
+      trailing: trailing,
+      footer: footer,
+      divider: footer != null && style.divider != PaymentRecordCardDivider.none
+          ? const PaymentDivider()
+          : null,
+      geometry: (
+        inset: inset,
+        block: block,
+        gap: gap,
+        minBodyWidth: math.max(
+          kMinInteractiveDimension,
+          3 * titleLine + 2 * gap + (leading == null ? 0 : kMediaTile + block),
+        ),
+        insetDivider: style.divider == PaymentRecordCardDivider.inset,
+        largeText: PaymentType.isLarge(context),
+        hugTrailing: hugTrailing,
+        direction: Directionality.of(context),
+      ),
+    );
 
     return Material(
       color: theme.surface,
@@ -176,30 +206,7 @@ class PaymentRecordCard extends StatelessWidget {
         borderRadius: theme.borderRadius,
         side: BorderSide(color: theme.outline),
       ),
-      child: _RecordCardLayout(
-        body: body,
-        trailing: trailing,
-        footer: footer,
-        divider:
-            footer != null && style.divider != PaymentRecordCardDivider.none
-            ? const PaymentDivider()
-            : null,
-        geometry: (
-          inset: inset,
-          block: block,
-          gap: gap,
-          minBodyWidth: math.max(
-            kMinInteractiveDimension,
-            3 * titleLine +
-                2 * gap +
-                (leading == null ? 0 : kMediaTile + block),
-          ),
-          insetDivider: style.divider == PaymentRecordCardDivider.inset,
-          largeText: PaymentType.isLarge(context),
-          hugTrailing: hugTrailing,
-          direction: Directionality.of(context),
-        ),
-      ),
+      child: wholeCard ? openable(theme.borderRadius, layout) : layout,
     );
   }
 }

@@ -25281,7 +25281,7 @@
   "PaymentRecordCard": {
     "kind": "class",
     "file": "lib/src/content/record_card.dart",
-    "doc": "A record surface with a separately actionable body, trailing slot and footer.\nOnly the body opens the record. Use passive widgets for the title, leading\nvisual and metadata, and put controls in `trailing` or `footer`.",
+    "doc": "A record surface with a separately actionable body, trailing slot and footer.\nBy default only the body opens the record. Use passive widgets for the\ntitle, leading visual and metadata, and put controls in `trailing` or\n`footer`. Set `openWholeCard` when those slots hold passive content.",
     "extends": "StatelessWidget",
     "constructors": [
       {
@@ -25352,7 +25352,7 @@
             "viaThis": true,
             "isSuper": false,
             "fieldName": "onOpen",
-            "doc": "Opens the record from its body. If omitted, the body is read-only."
+            "doc": "Opens the record from its body, or from the whole card with\n`openWholeCard`. If omitted, the body is read-only."
           },
           {
             "name": "openLabel",
@@ -25363,7 +25363,7 @@
             "viaThis": true,
             "isSuper": false,
             "fieldName": "openLabel",
-            "doc": "Replaces the open action's spoken title and metadata, when supplied."
+            "doc": "Replaces the open action's spoken content, when supplied."
           },
           {
             "name": "hugTrailing",
@@ -25375,6 +25375,17 @@
             "isSuper": false,
             "fieldName": "hugTrailing",
             "doc": "Lets an inline trailing slot take only the width its child needs, up to\nthe default one-third allocation. Stacking and tap targets are unchanged."
+          },
+          {
+            "name": "openWholeCard",
+            "type": "bool",
+            "required": false,
+            "default": "false",
+            "named": true,
+            "viaThis": true,
+            "isSuper": false,
+            "fieldName": "openWholeCard",
+            "doc": "Makes the whole card, including `trailing`, `footer` and the space\nbetween them, the `onOpen` target with one focus ring. Their content\njoins the open action's spoken name unless `openLabel` replaces it.\nUse it only when `trailing` and `footer` are passive, such as an amount\nor a status badge; a control there would be merged into the open action.\nHas no effect without `onOpen`."
           },
           {
             "name": "style",
@@ -25434,14 +25445,14 @@
         "kind": "field",
         "static": false,
         "type": "VoidCallback?",
-        "doc": "Opens the record from its body. If omitted, the body is read-only."
+        "doc": "Opens the record from its body, or from the whole card with\n`openWholeCard`. If omitted, the body is read-only."
       },
       {
         "name": "openLabel",
         "kind": "field",
         "static": false,
         "type": "String?",
-        "doc": "Replaces the open action's spoken title and metadata, when supplied."
+        "doc": "Replaces the open action's spoken content, when supplied."
       },
       {
         "name": "hugTrailing",
@@ -25449,6 +25460,13 @@
         "static": false,
         "type": "bool",
         "doc": "Lets an inline trailing slot take only the width its child needs, up to\nthe default one-third allocation. Stacking and tap targets are unchanged."
+      },
+      {
+        "name": "openWholeCard",
+        "kind": "field",
+        "static": false,
+        "type": "bool",
+        "doc": "Makes the whole card, including `trailing`, `footer` and the space\nbetween them, the `onOpen` target with one focus ring. Their content\njoins the open action's spoken name unless `openLabel` replaces it.\nUse it only when `trailing` and `footer` are passive, such as an amount\nor a status badge; a control there would be merged into the open action.\nHas no effect without `onOpen`."
       },
       {
         "name": "style",

@@ -5,7 +5,7 @@ description: A record surface with independent actions for opening the record, a
 
 import Props from '../../../components/Props.astro';
 
-`PaymentRecordCard` gives a saved record one surface for its title, metadata and actions. Only the body opens the record; the trailing slot and footer operate independently.
+`PaymentRecordCard` gives a saved record one surface for its title, metadata and actions. By default only the body opens the record; the trailing slot and footer operate independently. When those slots only show information, the whole card can open the record.
 
 ## Usage
 
@@ -28,6 +28,23 @@ PaymentRecordCard(
 ```
 
 The card uses the nearest `PaymentTheme` for its surface, outline, spacing and radii, and `PaymentType` for heading and caption defaults. Pass your own slot widgets to customize content. The card does not fetch, open or delete records itself.
+
+### Open from the whole card
+
+When the trailing slot and footer show information rather than controls, such as a sale's total and its sync status, set `openWholeCard: true`. A tap anywhere on the card opens the record, including the amount, the badge and the space between them at large text sizes:
+
+```dart
+PaymentRecordCard(
+  title: const Text('CS-0001'),
+  metadata: const Text('Cash · 09:41'),
+  trailing: const AmountText(Money.idr(48000), variant: AmountTextVariant.total),
+  footer: const PaymentSyncBadge(PaymentSyncState.savedOnDevice),
+  openWholeCard: true,
+  onOpen: openReceipt,
+);
+```
+
+The card is then one button with one focus ring, and screen readers read the trailing and footer content as part of its name. Don't use it with a button or link in either slot: that control would be read as part of the open action. The focus ring is drawn just outside the card, so leave at least 4 dp between the card and any edge that clips, such as a list without side padding.
 
 ### Match a host brand
 
@@ -59,6 +76,7 @@ The styles merge over the kit heading and caption. `inset` changes the outer pad
 ## Variants
 
 - **Openable:** supply `onOpen` to make the body a button.
+- **Openable whole card:** add `openWholeCard: true` when the trailing slot and footer hold no controls.
 - **Read-only body:** omit `onOpen`. Trailing and footer controls still work if supplied.
 
 ## Which variant when
@@ -73,7 +91,9 @@ The body is either openable or read-only. Each action slot owns its own disabled
 
 **Do** put buttons and links in the trailing slot or footer.
 
-**Don't** nest a control in the title, leading or metadata slots, or put a tap handler around the whole card.
+**Do** use `openWholeCard` when the trailing slot and footer only show information, such as an amount or a status badge.
+
+**Don't** nest a control in the title, leading or metadata slots, put a control in the slots of a whole-card record, or put your own tap handler around the card.
 
 ## Content guidelines
 
@@ -81,7 +101,7 @@ Use the name of the record as the title, and keep supporting facts such as date 
 
 ## Accessibility
 
-The openable body is a single keyboard- and screen-reader-operable control. By default its name combines the title and metadata; use `openLabel` if the spoken name needs to differ. The leading visual is excluded from semantics. Supply labelled controls with at least 48 dp targets in the action slots; `PaymentIconButton` and `PaymentLink` do this by default.
+The openable body, or the whole card with `openWholeCard`, is a single keyboard- and screen-reader-operable control. By default its name combines the title and metadata, plus the trailing and footer content with `openWholeCard`; use `openLabel` if the spoken name needs to differ. The leading visual is excluded from semantics. Supply labelled controls with at least 48 dp targets in the action slots; `PaymentIconButton` and `PaymentLink` do this by default.
 
 ## API
 
