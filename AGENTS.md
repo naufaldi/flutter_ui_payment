@@ -97,6 +97,14 @@ Worked examples:
 - The suite reports the matching startup error in `test/controls_test.dart` and a failure in another file. A passing retry of `test/controls_test.dart` leaves the other failure unresolved.
 - The suite reports only the matching startup error, and the isolated retry fails. Report both failures and keep the result unresolved.
 
+### Browser gallery proof
+
+From the root, run `npm ci --prefix example/tool/browser` and `npm exec --prefix example/tool/browser -- playwright install chromium` once (Node 20+). In an orb with Chrome already installed, replace `chromium` with `ffmpeg` in the install command and run proof with `-- --chrome <absolute Chrome executable>`.
+
+Run `npm run --prefix example/tool/browser proof` to build the Flutter example, serve it on loopback, drive the gallery, and close the browser and server. Find the measured bounds, screenshots and recordings in `example/build/browser-proof/`, or use `-- --output <new-directory>`. To drive another flow, pass `-- --scenario <module.mjs>` with a default async export that accepts `{ browser, origin, output }`.
+
+The proof build enables web semantics and Flutter's in-app selection menu. Open `?specimen=PaymentCode` or `?specimen=PaymentReceipt&copy=off` in the Gallery tab. Report bounds in CSS pixels and clipboard results as Chromium evidence. Use the native device and widget checks for Android claims.
+
 ## Emulator ownership and lifetime
 
 - Keep one Android emulator open in the T3 Device panel during active Flutter UI work, including related edits, checks, delegate handoffs, and temporary review waits while the parent task remains unsettled and expects more device work. Do not start a device for work that needs none.

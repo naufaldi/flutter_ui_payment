@@ -32,6 +32,7 @@ migrate_working_dir/
 
 # Example build output and screenshot runs (regenerable; large)
 example/build/
+example/tool/browser/node_modules/
 
 # Third-party reference captures used only for design research.
 # Not licensed for redistribution: never publish them.
