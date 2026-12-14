@@ -67,7 +67,17 @@ class GalleryScreen extends StatefulWidget {
 }
 
 class _GalleryScreenState extends State<GalleryScreen> {
-  String _section = 'foundation';
+  // A proof build can open one real specimen without scrolling past other
+  // lazy list entries. Normal gallery builds never read these parameters.
+  Map<String, String>? _proof =
+      const bool.fromEnvironment('GALLERY_BROWSER_PROOF')
+      ? Uri.base.queryParameters
+      : null;
+  late String _section = switch (_proof?['specimen']) {
+    'PaymentCode' => 'layout',
+    'PaymentReceipt' => 'status',
+    _ => 'foundation',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -363,11 +373,19 @@ class _GalleryScreenState extends State<GalleryScreen> {
         _AmountDemo(),
       ],
     };
+    final specimens = switch (_proof?['specimen']) {
+      'PaymentCode' => const [_LayoutSpecimen('PaymentCode')],
+      'PaymentReceipt' => [_ReceiptDemo(copy: _proof?['copy'] != 'off')],
+      _ => entries,
+    };
     return AdaptiveNavShell(
       title: Text(s.tabGallery),
       sections: sections,
       selectedId: _section,
-      onSelected: (item) => setState(() => _section = item.id),
+      onSelected: (item) => setState(() {
+        _section = item.id;
+        _proof = null;
+      }),
       breakpoint: 720,
       // Leave room for the 840 dp specimen breakpoint on a 1280 dp tablet.
       sidebarWidth: 200,
@@ -403,7 +421,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 child: ListView.builder(
                   key: PageStorageKey('gallery-$_section'),
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                  itemCount: entries.length,
+                  itemCount: specimens.length,
                   itemBuilder: (context, index) => _KeptAlive(
                     child: Center(
                       child: ConstrainedBox(
@@ -413,7 +431,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                             _ => 640,
                           },
                         ),
-                        child: entries[index],
+                        child: specimens[index],
                       ),
                     ),
                   ),
@@ -1266,7 +1284,9 @@ class _InstructionsDemo extends StatelessWidget {
 }
 
 class _ReceiptDemo extends StatelessWidget {
-  const _ReceiptDemo();
+  const _ReceiptDemo({this.copy = true});
+
+  final bool copy;
 
   @override
   Widget build(BuildContext context) {
@@ -1298,7 +1318,7 @@ class _ReceiptDemo extends StatelessWidget {
           );
           return ShareOutcome.dismissed;
         },
-        onCopyTransactionId: _copyGalleryValue,
+        onCopyTransactionId: copy ? _copyGalleryValue : null,
       ),
     );
   }

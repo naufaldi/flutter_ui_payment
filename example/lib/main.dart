@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:rakit_ui/rakit_ui.dart';
@@ -15,9 +17,15 @@ import 'screens/gallery_screen.dart';
 import 'screens/scenario_picker.dart';
 import 'themes.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  if (kIsWeb && const bool.fromEnvironment('GALLERY_BROWSER_PROOF')) {
+    // Keep the web accessibility tree available for the life of this run.
+    SemanticsBinding.instance.ensureSemantics();
+    // Headless Chromium can't expose its own context menu to the runner.
+    await BrowserContextMenu.disableContextMenu();
+  }
+  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
   runApp(const DemoApp());
 }
 
