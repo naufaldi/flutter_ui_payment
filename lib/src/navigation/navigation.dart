@@ -271,8 +271,8 @@ class _NavTile extends StatelessWidget {
 /// so Tab never lands on something off-screen.
 ///
 /// With the sidebar showing, [appBarPlacement] can move the app bar into the
-/// content column, so the sidebar runs full height, or drop it. Below the
-/// [breakpoint] the app bar always stays, because it holds the menu button.
+/// content column, so the sidebar runs full height, or drop it. Without the
+/// sidebar the app bar always stays, because it holds the menu button.
 ///
 /// With [compactNavigation] set to [AdaptiveNavCompactNavigation.bar], the
 /// narrow layout shows its destinations in a bottom bar instead of a drawer,
@@ -329,8 +329,8 @@ class AdaptiveNavShell extends StatefulWidget {
   /// still show two panes.
   final double? splitBreakpoint;
 
-  /// How destinations show below [breakpoint]. Defaults to a drawer behind
-  /// a menu button.
+  /// How destinations show without the sidebar: below [breakpoint], or on a
+  /// window under 480 dp tall. Defaults to a drawer behind a menu button.
   final AdaptiveNavCompactNavigation compactNavigation;
 
   /// With [AdaptiveNavCompactNavigation.bar], the window width from which a
@@ -422,7 +422,8 @@ class _AdaptiveNavShellState extends State<AdaptiveNavShell> {
     final size = MediaQuery.sizeOf(context);
     final width = size.width;
     // A phone on its side is wide but short; a sidebar would take a quarter
-    // of its height-starved screen, so it keeps the compact layout (#430).
+    // of its width on a height-starved screen, so it keeps the compact
+    // layout (#430).
     final short = size.height < 480;
     final wide = width >= widget.breakpoint && !short;
     final layout = AdaptiveNavLayout(

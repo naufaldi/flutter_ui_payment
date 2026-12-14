@@ -1,8 +1,9 @@
 part of 'gallery_screen.dart';
 
-/// A shell scaled into the gallery column: the box width stands in for the
-/// window, so 480 dp is the sidebar breakpoint and 360 dp the split. On a
-/// phone the box is narrower than both, so the drawer and one pane show.
+/// A shell scaled into the gallery column: the box stands in for the
+/// window, so 480 dp is the sidebar breakpoint and 360 dp the split. The box
+/// is 480 dp tall, the least height the sidebar needs. On a phone the box is
+/// narrower than both, so the drawer and one pane show.
 class _ShellLayoutDemo extends StatefulWidget {
   const _ShellLayoutDemo();
   @override
@@ -40,8 +41,10 @@ class _ShellLayoutDemoState extends State<_ShellLayoutDemo> {
         ],
       ),
       child: Container(
-        height: 360,
-        decoration: BoxDecoration(
+        height: 480,
+        // The border paints over the shell, so the shell gets all 480 dp.
+        decoration: BoxDecoration(borderRadius: theme.borderRadius),
+        foregroundDecoration: BoxDecoration(
           border: Border.all(color: theme.outline),
           borderRadius: theme.borderRadius,
         ),
