@@ -7,7 +7,7 @@ import { Code } from '@astrojs/starlight/components';
 import RepoNote from '../../../components/RepoNote.astro';
 import { REPO_URL } from '../../../consts';
 
-Install `rakit_ui` 0.12.0 from [pub.dev](https://pub.dev/packages/rakit_ui). You can also pin the same release from GitHub.
+Install `rakit_ui` 0.12.0 from [pub.dev](https://pub.dev/packages/rakit_ui), or pin 0.12.1 from GitHub for the latest fixes.
 
 ## Requirements
 
@@ -34,7 +34,7 @@ dependencies:
 
 ## Development: git dependency
 
-Pin `v0.12.0` to install the current GitHub release:
+Pin `v0.12.1` to install the current GitHub release:
 
 <Code
   lang="yaml"
@@ -47,12 +47,12 @@ Pin `v0.12.0` to install the current GitHub release:
   rakit_ui:
     git:
       url: ${REPO_URL}
-      ref: v0.12.0`}
+      ref: v0.12.1`}
 />
 
 <RepoNote />
 
-To try changes after this release, set `ref: main` instead. The [quick start](/start/quick-start/) uses `v0.12.0`.
+To try changes after this release, set `ref: main` instead. The [quick start](/start/quick-start/) uses `v0.12.1`.
 
 ## Development: path dependency
 

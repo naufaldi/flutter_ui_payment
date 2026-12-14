@@ -5,6 +5,11 @@ description: Changes in Rakit UI, copied from CHANGELOG.md in the repository.
 
 Copied verbatim from `CHANGELOG.md`.
 
+## 0.12.1
+
+- `PaymentReceipt` keeps the selectable transaction ID row at least 48 dp tall even without a copy button (#441, D158).
+- `PaymentCode` gives the selectable value its own 48 dp minimum tap target, with or without a copy button. Keyboard hints (`kbd`) are unchanged (#444, D159).
+
 ## 0.12.0
 
 - `PaymentCategoryChips.chipKey` lets widget tests find individual chips by key instead of their localized spoken labels (#431, D153).
