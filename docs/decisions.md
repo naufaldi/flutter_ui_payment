@@ -1057,3 +1057,7 @@ Interrupting a running reveal reverses through a private `SpringSimulation`: `Sp
 ### Rakit UI 0.11.0 release
 
 - **D152: ship the Coffeeshop PoS updates to GitHub, Netlify and pub.dev (#428).** D150 and D151 add opt-in capabilities and make `PaymentSyncBadge.state` nullable, so use a 0.x minor release and document the source break. Tag the release PR's merge commit, deploy the docs, and run the pub.dev dry run before uploading. The docs keep the Git tag available while pub.dev publication is pending.
+
+### Category chip keys, 14 December 2026
+
+- **D153: `PaymentCategoryChips.chipKey` keys each chip (#431).** The Coffeeshop PoS on 0.11.0 found a category chip in widget tests by its spoken label ("Makanan, 3 item"), which ties the test to the localized count. `chipKey: Key Function(int index, PaymentCategory category)?` keys each chip, matching `PaymentAmountChoice.cellKey` (D151); it takes the index too because selection is by index and labels may repeat. Null leaves chips unkeyed, and every default renders unchanged. Rejected: a `key` field on `PaymentCategory`, because it would make the data class carry a widget concern and differ from `cellKey`.

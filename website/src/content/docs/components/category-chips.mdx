@@ -23,6 +23,21 @@ PaymentCategoryChips(
 
 Chips wrap in the order given. For one line that scrolls sideways, put the group in a horizontal `SingleChildScrollView`; keyboard focus scrolls the focused chip into view.
 
+`chipKey` keys each chip from its index and category, so a test taps one category without depending on its spoken count:
+
+```dart
+PaymentCategoryChips(
+  categories: categories,
+  selectedIndex: category,
+  onSelected: (index) => setState(() => category = index),
+  chipKey: (index, item) => ValueKey('category-${item.label}'),
+);
+// In a widget test:
+await tester.tap(find.byKey(const ValueKey('category-Makanan')));
+```
+
+Return distinct keys; use the index or your own category id when two labels can repeat.
+
 ## Variants
 
 - **With counts** (`PaymentCategory('Kopi', count: 12)`): label and a count badge.

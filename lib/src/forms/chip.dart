@@ -302,6 +302,7 @@ class PaymentCategoryChips extends StatelessWidget {
     required this.categories,
     required this.selectedIndex,
     required this.onSelected,
+    this.chipKey,
   });
 
   /// Categories in reading order; at least one.
@@ -312,6 +313,11 @@ class PaymentCategoryChips extends StatelessWidget {
 
   /// Reports the chosen index. Null disables the chips.
   final ValueChanged<int>? onSelected;
+
+  /// Key for each chip, such as `(i, c) => ValueKey('category-${c.label}')`,
+  /// so a test can tap one category with `find.byKey` instead of its label
+  /// or spoken count. Return distinct keys. Null leaves the chips unkeyed.
+  final Key Function(int index, PaymentCategory category)? chipKey;
 
   @override
   Widget build(BuildContext context) {
@@ -333,6 +339,7 @@ class PaymentCategoryChips extends StatelessWidget {
           children: [
             for (final (index, category) in categories.indexed)
               _CategoryChip(
+                key: chipKey?.call(index, category),
                 category: category,
                 selected: index == selectedIndex,
                 onTap: onSelected == null ? null : () => onSelected!(index),
@@ -346,6 +353,7 @@ class PaymentCategoryChips extends StatelessWidget {
 
 class _CategoryChip extends StatelessWidget {
   const _CategoryChip({
+    super.key,
     required this.category,
     required this.selected,
     required this.onTap,
