@@ -12783,7 +12783,7 @@
   "AdaptiveNavShell": {
     "kind": "class",
     "file": "lib/src/navigation/navigation.dart",
-    "doc": "App shell that shows `NavSidebar` permanently when the window is at\nleast `breakpoint` wide, and in a modal drawer behind a menu button when\nit is narrower.\n\nThe drawer closes with the scrim, Back or Escape, and focus returns to\nthe menu button afterwards. While closed, its items are not in the tree,\nso Tab never lands on something off-screen.\n\nWith the sidebar showing, `appBarPlacement` can move the app bar into the\ncontent column, so the sidebar runs full height, or drop it. Below the\n`breakpoint` the app bar always stays, because it holds the menu button.\n\nWith `compactNavigation` set to `AdaptiveNavCompactNavigation.bar`, the\nnarrow layout shows its destinations in a bottom bar instead of a drawer,\nand in a rail at the start edge once the window is `railBreakpoint` wide\nor shorter than 480 dp, such as a phone on its side. Section titles,\n`sidebarHeader` and `sidebarFooter` are not shown there, and a disabled\ndestination's reason is spoken but not shown, so keep the bar to three\nto five short, enabled destinations.\n\n`splitBreakpoint` sets, separately from `breakpoint`, the window width at\nwhich the body should place panes side by side. The shell lays nothing\nout with it; the body reads it, with the sidebar state, from\n`AdaptiveNavShell.layoutOf`.",
+    "doc": "App shell that shows `NavSidebar` permanently when the window is at\nleast `breakpoint` wide and 480 dp tall, and in a modal drawer behind a\nmenu button otherwise. A phone on its side, wide but short, keeps the\ncompact layout.\n\nThe drawer closes with the scrim, Back or Escape, and focus returns to\nthe menu button afterwards. While closed, its items are not in the tree,\nso Tab never lands on something off-screen.\n\nWith the sidebar showing, `appBarPlacement` can move the app bar into the\ncontent column, so the sidebar runs full height, or drop it. Without the\nsidebar the app bar always stays, because it holds the menu button.\n\nWith `compactNavigation` set to `AdaptiveNavCompactNavigation.bar`, the\nnarrow layout shows its destinations in a bottom bar instead of a drawer,\nand in a rail at the start edge once the window is `railBreakpoint` wide\nor shorter than 480 dp, such as a phone on its side. Section titles,\n`sidebarHeader` and `sidebarFooter` are not shown there, and a disabled\ndestination's reason is spoken but not shown, so keep the bar to three\nto five short, enabled destinations.\n\n`splitBreakpoint` sets, separately from `breakpoint`, the window width at\nwhich the body should place panes side by side. The shell lays nothing\nout with it; the body reads it, with the sidebar state, from\n`AdaptiveNavShell.layoutOf`.",
     "extends": "StatefulWidget",
     "constructors": [
       {
@@ -12931,7 +12931,7 @@
             "viaThis": true,
             "isSuper": false,
             "fieldName": "compactNavigation",
-            "doc": "How destinations show below `breakpoint`. Defaults to a drawer behind\na menu button."
+            "doc": "How destinations show without the sidebar: below `breakpoint`, or on a\nwindow under 480 dp tall. Defaults to a drawer behind a menu button."
           },
           {
             "name": "railBreakpoint",
@@ -13050,7 +13050,7 @@
         "kind": "field",
         "static": false,
         "type": "AdaptiveNavCompactNavigation",
-        "doc": "How destinations show below `breakpoint`. Defaults to a drawer behind\na menu button."
+        "doc": "How destinations show without the sidebar: below `breakpoint`, or on a\nwindow under 480 dp tall. Defaults to a drawer behind a menu button."
       },
       {
         "name": "railBreakpoint",
@@ -13115,7 +13115,7 @@
             "viaThis": true,
             "isSuper": false,
             "fieldName": "sidebar",
-            "doc": "The permanent sidebar shows. Below the breakpoint destinations are in\na drawer, or in a bottom bar or rail with\n`AdaptiveNavCompactNavigation.bar`."
+            "doc": "The permanent sidebar shows. Below the breakpoint, or on a window under\n480 dp tall, destinations are in a drawer, or in a bottom bar or rail\nwith `AdaptiveNavCompactNavigation.bar`."
           },
           {
             "name": "split",
@@ -13146,7 +13146,7 @@
         "kind": "field",
         "static": false,
         "type": "bool",
-        "doc": "The permanent sidebar shows. Below the breakpoint destinations are in\na drawer, or in a bottom bar or rail with\n`AdaptiveNavCompactNavigation.bar`."
+        "doc": "The permanent sidebar shows. Below the breakpoint, or on a window under\n480 dp tall, destinations are in a drawer, or in a bottom bar or rail\nwith `AdaptiveNavCompactNavigation.bar`."
       },
       {
         "name": "split",
