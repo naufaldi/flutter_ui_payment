@@ -197,19 +197,46 @@ class PaymentQuantityStepper extends StatelessWidget {
     final change = onChanged;
     final atMin = value <= min;
     final remove = atMin && onRemove != null && change != null;
+    final theme = PaymentTheme.of(context);
+    final material = Theme.of(context);
+    Widget action(Widget button, Color fill) => Stack(
+      alignment: Alignment.center,
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: fill),
+        ),
+        button,
+      ],
+    );
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        PaymentIconButton(
-          icon: remove ? Icons.delete_outline : Icons.remove,
-          tooltip: remove
-              ? l10n.removeItem(itemLabel)
-              : l10n.decreaseQuantity(itemLabel),
-          onPressed: remove
-              ? onRemove
-              : change == null || atMin
-              ? null
-              : () => change(value - 1),
+        action(
+          Theme(
+            data: remove
+                ? material.copyWith(
+                    extensions: [
+                      ...material.extensions.values,
+                      theme.copyWith(textSecondary: theme.danger.foreground),
+                    ],
+                  )
+                : material,
+            child: PaymentIconButton(
+              icon: remove ? Icons.delete_outline : Icons.remove,
+              tooltip: remove
+                  ? l10n.removeItem(itemLabel)
+                  : l10n.decreaseQuantity(itemLabel),
+              onPressed: remove
+                  ? onRemove
+                  : change == null || atMin
+                  ? null
+                  : () => change(value - 1),
+            ),
+          ),
+          remove ? theme.danger.container : theme.surfaceMuted,
         ),
         ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 32),
@@ -224,13 +251,16 @@ class PaymentQuantityStepper extends StatelessWidget {
             ),
           ),
         ),
-        PaymentIconButton(
-          icon: Icons.add,
-          tooltip: l10n.increaseQuantity(itemLabel),
-          variant: PaymentIconButtonVariant.accent,
-          onPressed: change == null || (max != null && value >= max!)
-              ? null
-              : () => change(value + 1),
+        action(
+          PaymentIconButton(
+            icon: Icons.add,
+            tooltip: l10n.increaseQuantity(itemLabel),
+            variant: PaymentIconButtonVariant.accent,
+            onPressed: change == null || (max != null && value >= max!)
+                ? null
+                : () => change(value + 1),
+          ),
+          theme.surfaceMuted,
         ),
       ],
     );
@@ -373,7 +403,7 @@ class PaymentProductTile extends StatelessWidget {
     final inline = theme.space(PaymentSpace.inline);
     final nameHeight = height(type.label, nameMaxLines);
     final priceHeight = height(_amountStyle(context), 1);
-    final badgeHeight = height(type.tabular(type.label), 1) + inline;
+    final badgeHeight = height(type.tabular(type.heading), 1) + inline;
     // Price line beside the 48 dp add button.
     final priceRow = add ? math.max(priceHeight, 48.0) : priceHeight;
     final double content = switch (layout) {
@@ -671,7 +701,7 @@ class _AddButton extends StatelessWidget {
           onPressed: onPressed,
           // A host's compact density must not shrink the 48 dp target (B5).
           visualDensity: VisualDensity.standard,
-          icon: const Icon(Icons.add, size: 20),
+          icon: const Icon(Icons.add, size: 24),
           style: PaymentFocusRing.withoutFocusFill(
             IconButton.styleFrom(
               backgroundColor: theme.accent,
@@ -708,13 +738,15 @@ class _CountBadge extends StatelessWidget {
         vertical: theme.space(PaymentSpace.inline) / 2,
       ),
       decoration: BoxDecoration(
-        color: enabled ? theme.accent : theme.textSecondary,
+        color: theme.surface,
         borderRadius: theme.tagBorderRadius,
       ),
       child: Text(
         '$quantity',
         textAlign: TextAlign.center,
-        style: type.tabular(type.label).copyWith(color: theme.onAccent),
+        style: type
+            .tabular(type.heading)
+            .copyWith(color: enabled ? theme.textPrimary : theme.textSecondary),
       ),
     );
   }
