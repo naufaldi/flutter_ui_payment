@@ -1093,3 +1093,7 @@ Interrupting a running reveal reverses through a private `SpringSimulation`: `Sp
 ### Rakit UI 0.12.1 release
 
 - **D160: ship the receipt and code tap-target fixes as a patch (#446).** D158 and D159 fix accessibility without changing the public API. Ship to GitHub and Netlify; keep pub.dev at 0.12.0 pending a separate publication decision.
+
+### Register controls and confirmations, 21 December 2026
+
+- **D161: reserve the accent fill for adding, not counting (#450).** A neutral, centered count stays readable over product images without competing with the adjacent add button. Muted circles distinguish the two stepper actions from their value, and the trash icon and danger tone identify removal. In confirmations the outlined cancel action makes the safe choice easy to find beside or below the filled action. A grip indicates swipe dismissal only where enabled. The exit responds immediately without changing route durations or adding motion to repeated quantity changes.

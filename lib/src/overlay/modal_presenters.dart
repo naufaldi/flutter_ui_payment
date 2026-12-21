@@ -17,6 +17,7 @@ Future<T?> showKitBottomSheet<T>({
   bool isDismissible = true,
   bool enableDrag = true,
   bool showDragHandle = true,
+  Curve? reverseCurve,
   bool fullHeight = false,
   bool useRootNavigator = false,
 }) {
@@ -49,6 +50,7 @@ Future<T?> showKitBottomSheet<T>({
             duration: motion.sheetEnter,
             reverseDuration: motion.sheetExit,
             curve: PaymentMotion.drawer,
+            reverseCurve: reverseCurve,
           ),
   );
 }

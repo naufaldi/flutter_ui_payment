@@ -887,15 +887,33 @@ Future<bool> _showConfirm(
       context: context,
       showDragHandle: false,
       enableDrag: enableDrag,
+      reverseCurve: PaymentMotion.easeOut.flipped,
       useRootNavigator: useRootNavigator,
       builder: (context) {
-        final inset = PaymentTheme.of(context).space(PaymentSpace.group);
+        final theme = PaymentTheme.of(context);
+        final inset = theme.space(PaymentSpace.group);
         return SafeArea(
           top: false,
           minimum: EdgeInsets.only(bottom: inset),
           child: Padding(
             padding: EdgeInsets.fromLTRB(inset, inset, inset, 0),
-            child: builder(context, true),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (enableDrag) ...[
+                  Container(
+                    width: 32,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      borderRadius: theme.tagBorderRadius,
+                      color: theme.outline,
+                    ),
+                  ),
+                  SizedBox(height: theme.space(PaymentSpace.block)),
+                ],
+                Flexible(child: builder(context, true)),
+              ],
+            ),
           ),
         );
       },
@@ -978,7 +996,7 @@ class _ConfirmContent extends StatelessWidget {
     );
     final cancel = PaymentButton(
       label: cancelLabel ?? PaymentLocalizations.of(context).cancel,
-      variant: PaymentButtonVariant.quiet,
+      variant: PaymentButtonVariant.secondary,
       autofocus: destructive,
       onPressed: onCancel,
     );
@@ -992,7 +1010,7 @@ class _ConfirmContent extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Semantics(header: true, child: Text(title, style: type.title)),
-                SizedBox(height: gap),
+                SizedBox(height: theme.space(PaymentSpace.inline)),
                 DefaultTextStyle.merge(
                   style: type
                       .bodyFor(context)
@@ -1040,6 +1058,8 @@ class _ConfirmDialogRoute<T> extends DialogRoute<T> {
              : AnimationStyle(
                  duration: motion.enter,
                  reverseDuration: motion.exit,
+                 curve: PaymentMotion.easeOut,
+                 reverseCurve: PaymentMotion.easeOut.flipped,
                ),
        );
 
