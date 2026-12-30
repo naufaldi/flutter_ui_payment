@@ -286,6 +286,11 @@ class _NavTile extends StatelessWidget {
 /// which the body should place panes side by side. The shell lays nothing
 /// out with it; the body reads it, with the sidebar state, from
 /// [AdaptiveNavShell.layoutOf].
+///
+/// Crossing between the bar, rail and sidebar keeps the body's [State],
+/// scroll position included, as does changing [appBarPlacement] while the
+/// sidebar shows. When the new layout leaves less content to scroll, the
+/// offset is clamped to the new extent.
 class AdaptiveNavShell extends StatefulWidget {
   const AdaptiveNavShell({
     super.key,
@@ -390,7 +395,11 @@ class AdaptiveNavLayout {
 }
 
 class _AdaptiveNavScope extends InheritedWidget {
-  const _AdaptiveNavScope({required this.layout, required super.child});
+  const _AdaptiveNavScope({
+    super.key,
+    required this.layout,
+    required super.child,
+  });
 
   final AdaptiveNavLayout layout;
 
@@ -401,6 +410,10 @@ class _AdaptiveNavScope extends InheritedWidget {
 
 class _AdaptiveNavShellState extends State<AdaptiveNavShell> {
   final _scaffold = GlobalKey<ScaffoldState>();
+  // Held by the shell state so the body element moves between the bar, rail
+  // and sidebar parents on a resize (and when the app bar placement changes)
+  // instead of rebuilding: its State, scroll position included, survives.
+  final _bodyKey = GlobalKey();
   final _menuFocus = FocusNode(debugLabel: 'nav-menu');
 
   @override
@@ -460,7 +473,11 @@ class _AdaptiveNavShellState extends State<AdaptiveNavShell> {
       // A row of actions: a quiet button keeps its centred label (#65).
       actions: [for (final a in widget.actions) TextActionEdge.none(child: a)],
     );
-    final body = _AdaptiveNavScope(layout: layout, child: widget.body);
+    final body = _AdaptiveNavScope(
+      key: _bodyKey,
+      layout: layout,
+      child: widget.body,
+    );
     return Scaffold(
       key: _scaffold,
       appBar: placement == AdaptiveNavAppBarPlacement.full ? appBar : null,

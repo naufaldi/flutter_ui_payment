@@ -23,6 +23,37 @@ Widget app(Widget home, {bool reduceMotion = false}) => MaterialApp(
   home: home,
 );
 
+/// Body for the shell state test: owns a counter and a scrolling list with
+/// no external controller, like a host menu page.
+class _NavBodyProbe extends StatefulWidget {
+  const _NavBodyProbe();
+
+  @override
+  State<_NavBodyProbe> createState() => _NavBodyProbeState();
+}
+
+class _NavBodyProbeState extends State<_NavBodyProbe> {
+  int _taps = 0;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      TextButton(
+        onPressed: () => setState(() => _taps++),
+        child: Text('taps $_taps'),
+      ),
+      Expanded(
+        child: ListView.builder(
+          itemExtent: 56,
+          itemCount: 120,
+          itemBuilder: (context, index) =>
+              SizedBox(height: 56, child: Text('Row $index')),
+        ),
+      ),
+    ],
+  );
+}
+
 /// Records the commands the player widget sends to the host's engine.
 class FakeVideo extends PaymentVideoController {
   final calls = <String>[];
@@ -634,6 +665,60 @@ void main() {
       final cards = tester.getRect(find.text('Cards'));
       expect(payNow.height, greaterThanOrEqualTo(2 * 20));
       expect(payNow.right, lessThanOrEqualTo(cards.left));
+    });
+
+    testWidgets('body keeps state and scroll across bar, rail and sidebar', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      Widget shell(AdaptiveNavAppBarPlacement placement) => app(
+        AdaptiveNavShell(
+          title: const Text('Shell'),
+          sections: sections,
+          selectedId: 'a',
+          onSelected: (_) {},
+          compactNavigation: AdaptiveNavCompactNavigation.bar,
+          appBarPlacement: placement,
+          body: const _NavBodyProbe(),
+        ),
+      );
+      final bodyScroll = find.descendant(
+        of: find.byType(_NavBodyProbe),
+        matching: find.byType(Scrollable),
+      );
+      double offset() =>
+          tester.state<ScrollableState>(bodyScroll).position.pixels;
+
+      // Phone portrait: the bottom bar.
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pumpWidget(shell(AdaptiveNavAppBarPlacement.full));
+      await tester.tap(find.text('taps 0'));
+      await tester.pump();
+      expect(find.text('taps 1'), findsOneWidget);
+      tester.state<ScrollableState>(bodyScroll).position.jumpTo(200);
+      await tester.pump();
+      expect(offset(), closeTo(200, 0.5));
+
+      // A phone on its side (rail), a tablet (sidebar), then back: the
+      // body's own state and scroll offset survive every crossing.
+      for (final size in [
+        const Size(844, 390),
+        const Size(1280, 800),
+        const Size(390, 844),
+      ]) {
+        tester.view.physicalSize = size;
+        await tester.pump();
+        expect(offset(), closeTo(200, 0.5), reason: 'at $size');
+        expect(find.text('taps 1'), findsOneWidget, reason: 'at $size');
+      }
+
+      // Moving the app bar beside the sidebar rebuilds nothing either.
+      tester.view.physicalSize = const Size(1280, 800);
+      await tester.pump();
+      await tester.pumpWidget(shell(AdaptiveNavAppBarPlacement.content));
+      expect(offset(), closeTo(200, 0.5));
+      expect(find.text('taps 1'), findsOneWidget);
     });
 
     testWidgets('count badge text is at least the 12 px tag size', (

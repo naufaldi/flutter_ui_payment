@@ -62,6 +62,7 @@ Variants: sidebar, phone drawer, phone bottom bar and rail.
 
 - Selection is instant, with no animation, because navigation is used constantly. The selected item gets the accent color, heading weight, a muted fill and a 2 dp accent indicator on its start edge, so it never depends on the fill alone; in a dark theme whose accent matches the text, the fill is nearly invisible.
 - Items are 48 dp apart.
+- Rotating or resizing across the bar, rail and sidebar keeps the body mounted: its state and scroll position survive, clamped to the new extent, so a scrolled page does not return to the top.
 - Disabled items are visible with their reason but not focusable.
 - Opening the drawer moves focus into it. The scrim, Back and Escape close it, and focus returns to the menu button. Closed items are not in the focus order.
 
@@ -69,7 +70,7 @@ Variants: sidebar, phone drawer, phone bottom bar and rail.
 
 By default the app bar spans the window above the sidebar, and one `breakpoint` (840 dp) decides both the sidebar and anything the body splits. Two options separate them:
 
-- `appBarPlacement` applies while the sidebar shows. `content` moves the app bar to the top of the content column, so the sidebar and its `sidebarHeader` run full height. `none` drops it, and the body owns its top edge, the status bar inset and the status bar icon style (wrap it in `AnnotatedRegion<SystemUiOverlayStyle>`). Changing the placement while the sidebar shows rebuilds the body, as crossing the breakpoint does. Without the sidebar the app bar always stays, because it holds the menu button.
+- `appBarPlacement` applies while the sidebar shows. `content` moves the app bar to the top of the content column, so the sidebar and its `sidebarHeader` run full height. `none` drops it, and the body owns its top edge, the status bar inset and the status bar icon style (wrap it in `AnnotatedRegion<SystemUiOverlayStyle>`). Changing the placement while the sidebar shows keeps the body's state and scroll position, as crossing a breakpoint does. Without the sidebar the app bar always stays, because it holds the menu button.
 - `splitBreakpoint` sets the window width at which the body may show panes side by side. It defaults to `breakpoint`. The shell lays nothing out with it: read `AdaptiveNavShell.layoutOf(context)` in the body, which reports `sidebar` and `split`.
 
 ### Bottom bar and rail

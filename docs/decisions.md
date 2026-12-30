@@ -1097,3 +1097,7 @@ Interrupting a running reveal reverses through a private `SpringSimulation`: `Sp
 ### Register controls and confirmations, 21 December 2026
 
 - **D161: reserve the accent fill for adding, not counting (#450).** A neutral, centered count stays readable over product images without competing with the adjacent add button. Muted circles distinguish the two stepper actions from their value, and the trash icon and danger tone identify removal. In confirmations the outlined cancel action makes the safe choice easy to find beside or below the filled action. A grip indicates swipe dismissal only where enabled. The exit responds immediately without changing route durations or adding motion to repeated quantity changes.
+
+### Shell body state across layouts, 30 December 2026
+
+- **D162: `AdaptiveNavShell` keeps the body mounted across bar, rail and sidebar layouts (#452).** The shell state holds one `GlobalKey` on the body scope, so crossing a breakpoint — or changing `appBarPlacement` while the sidebar shows — moves the body element between parents instead of rebuilding it. Body state and scroll offset survive, clamped to the new extent. Layouts, insets and breakpoints render unchanged, and there is no public API change. Found by Coffeeshop POS, where rotating returned the menu and history to the top while the host-owned cart survived. Keeping one fixed parent structure for every mode was rejected: the app bar, divider and inset handling differ by mode, and the key moves the element without restructuring them.
