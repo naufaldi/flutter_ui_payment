@@ -1,3 +1,8 @@
+## 0.12.2
+
+- `AdaptiveNavShell` keeps page state and scroll position when rotating or resizing across the bottom bar, rail, and sidebar. It also preserves them when changing the sidebar app bar placement (#452, D162).
+- Product counts read as values beside a larger add glyph. Cart controls distinguish removal from stepping, and confirmations make Cancel and swipe dismissal easier to find (#450, D161).
+
 ## 0.12.1
 
 - `PaymentReceipt` keeps the selectable transaction ID row at least 48 dp tall even without a copy button (#441, D158).
