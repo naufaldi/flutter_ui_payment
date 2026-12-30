@@ -1101,3 +1101,7 @@ Interrupting a running reveal reverses through a private `SpringSimulation`: `Sp
 ### Shell body state across layouts, 30 December 2026
 
 - **D162: `AdaptiveNavShell` keeps the body mounted across bar, rail and sidebar layouts (#452).** The shell state holds one `GlobalKey` on the body scope, so crossing a breakpoint — or changing `appBarPlacement` while the sidebar shows — moves the body element between parents instead of rebuilding it. Body state and scroll offset survive, clamped to the new extent. Layouts, insets and breakpoints render unchanged, and there is no public API change. Found by Coffeeshop POS, where rotating returned the menu and history to the top while the host-owned cart survived. Keeping one fixed parent structure for every mode was rejected: the app bar, divider and inset handling differ by mode, and the key moves the element without restructuring them.
+
+### Rakit UI 0.12.2 release
+
+- **D163: ship the navigation and register fixes as a patch (#454).** D161 and D162 improve existing behavior without changing the public API. Ship to GitHub and Netlify; keep pub.dev at 0.12.0 pending a separate publication decision.
